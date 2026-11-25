@@ -33,30 +33,61 @@ npm run test:api                   # ayrı bir terminalde, sunucu açıkken
 
 - `npm run db:reset` yerel veritabanını silip yeniden kurar.
 - `.dev.vars` sürüm kontrolüne girmez. E-posta anahtarı boş bırakılırsa başvurular kaydedilir, bildirim `yapilandirilmadi` durumunda kuyrukta bekler.
+- Yerel `.dev.vars` içine `RESEND_API_KEY` **bilerek konmamıştır**: sınama betiği başvuru başına gerçek e-posta gönderdiği için anahtarsız yerel çalışma, testlerin canlı e-posta üretmesini engeller. Yerelde gerçek gönderim denenecekse anahtar geçici olarak eklenip test sonrası kaldırılmalıdır.
 - İnceleme bağlantısı, API yanıtında yalnızca `x-yonetim-anahtari` başlığı `YONETIM_ANAHTARI` ile eşleşen doğrulama isteklerinde döner. Sınama betiği bu başlığı kullanır; herkese açık yanıtlarda bağlantı yer almaz.
+
+### Sürüm kontrolü
+
+Proje artık bir git deposudur (`git init -b main`). Sunucu tarafı uzak depo (remote) tanımlı değildir; geçmiş yalnızca bu makinede tutulur.
+
+```bash
+git log --oneline
+git status
+```
+
+- `.gitignore`; `node_modules/`, `.wrangler/`, `.tools/`, `.dev.vars`, `.env`, `.secrets/`, `.cloud-attachments/` ve `*.log` yollarını dışlar. Gizli değerler ve yerel araç zinciri sürüm kontrolüne girmez.
+- İlk commit `6d8c214` (27 dosya) tüm site, Worker, şema ve betikleri içerir. Yeni bir uzak depoya gönderilecekse `git remote add origin …` sonrası `git push -u origin main`.
 
 ## 3. Ortam değişkenleri
 
 | Değişken | Zorunlu | Açıklama |
 | --- | --- | --- |
-| `RESEND_API_KEY` | Bildirim için | Resend API anahtarı. Tanımlı değilse başvuru yine kaydedilir. |
+| `RESEND_API_KEY` | Bildirim için | Resend API anahtarı; **iki ortamda da tanımlıdır** (yalnızca gönderme yetkili kısıtlı anahtar). Tanımlı değilse başvuru yine kaydedilir, bildirim `yapilandirilmadi` olarak kuyrukta bekler. |
 | `BILDIRIM_ALICI` | Evet | Başvuru bildirimlerinin gideceği adres (`heavie@gmail.com`). |
-| `GONDEREN_ADRES` | Evet | Resend'de doğrulanmış gönderen, ör. `BHD Başvuru <basvuru@alanadi.org>`. |
+| `GONDEREN_ADRES` | Evet | Resend'de doğrulanmış gönderen. **Şu an geçici:** `BHD Başvuru <onboarding@resend.dev>`; ayrıntı ve kalıcı çözüm için bkz. bölüm 4. |
 | `INCELEME_ANAHTARI` | Evet | İnceleme bağlantısı imza anahtarı (en az 32 karakter rastgele değer). |
 | `INCELEME_BAGLANTI_TTL_SANIYE` | Hayır | Bağlantı ömrü; varsayılan 604800 (7 gün). |
 | `YONETIM_ANAHTARI` | Hayır | Başarısız bildirimleri elle tekrar denemek için taşıyıcı anahtar. |
-| `SITE_URL` | Evet | Sitenin herkese açık adresi; e-posta bağlantıları bu adresten üretilir. |
+| `SITE_URL` | Hayır | Sitenin herkese açık adresi; e-posta bağlantıları bu adresten üretilir. Tanımlı değilse istek adresi (`url.origin`) kullanılır — üretimde tanımlı değildir, önizlemede tanımlıdır. |
 
 Sağlayıcı anahtarları yalnızca ortam değişkenlerinde tutulur; kaynak kodda, istemcide ve loglarda yer almaz.
 
 ## 4. E-posta gönderimi (Resend)
 
-1. resend.com üzerinde hesap açın, gönderim yapılacak alan adını DNS kayıtlarıyla doğrulayın.
-2. API anahtarı oluşturup `RESEND_API_KEY` olarak tanımlayın.
-3. `GONDEREN_ADRES` değerini doğrulanmış alan adından bir adres yapın (ör. `basvuru@dernek.org`).
-4. Yerelde `.dev.vars`, yayında platformun gizli değişkenlerine ekleyin.
+**Durum (25 Kasım 2026): çalışıyor.** Resend hesabı açıldı, yalnızca e-posta gönderme yetkisi olan kısıtlı bir API anahtarı üretildi ve `RESEND_API_KEY` olarak hem üretim hem önizleme ortamına eklendi. Üretimde gerçek bir başvuruyla uçtan uca doğrulandı (bkz. aşağıdaki “Doğrulama”).
+
+**Gönderen adresi geçicidir.** Dernek alan adı Resend'de DNS kayıtlarıyla doğrulanmadığı için alan adına ait bir gönderen kullanılamıyor. `heavie@gmail.com` gönderen olarak denendi ve Resend isteği reddetti:
+
+```
+403 The gmail.com domain is not verified. Please add and verify your domain on https://resend.com/domains
+```
+
+Bu nedenle `GONDEREN_ADRES` şu an Resend'in test göndereni `BHD Başvuru <onboarding@resend.dev>` değerindedir. Bu gönderen **yalnızca Resend hesabının sahibi olan adrese** teslim eder; `BILDIRIM_ALICI` (`heavie@gmail.com`) hesabın kendi adresi olduğu için gönderim çalışır, alıcı başka bir adrese çevrilirse Resend isteği reddeder. Kalıcı çözüm üç adımdır:
+
+1. Dernek alan adını Resend'de SPF/DKIM kayıtlarıyla doğrulayın.
+2. `GONDEREN_ADRES` değerini doğrulanmış alan adından bir adres yapın, ör. `BHD Başvuru <basvuru@alanadi.org>` (Sites → Secrets, iki ortam ayrı ayrı).
+3. Yeni gönderenle bir başvuru gönderip `bildirim_durumu = gonderildi` olduğunu doğrulayın.
+
+Yayındaki anahtar yalnızca gönderme yetkisi taşıdığı için `/domains` gibi yönetim uçları `401` döner; bu beklenen davranıştır, anahtarın gönderme dışında yetkisi yoktur.
 
 E-posta konusu yalnızca `Başvuru BHD-YYYY-XXXXXX` biçimindedir. Gövdede kişisel veri bulunmaz; yalnızca referans, alınma zamanı ve süreli inceleme bağlantısı yer alır. Sağlayıcı yoksa/başarısız olursa kayıt korunur, `bildirim_durumu` alanı `yapilandirilmadi` veya `basarisiz` olarak ayrı izlenir. Gönderim başarısız olduğunda 3 kez otomatik denenir.
+
+**Doğrulama (üretim).** İki gerçek başvuru gönderildi:
+
+- Geçersiz gönderenle (`heavie@gmail.com`) yapılan deneme `basarisiz` olarak kaydedildi, hata `resend-403` (beklenen).
+- Geçici test göndereniyle yapılan deneme `BHD-2026-9NSY4X` referansıyla `201`, yanıt `bildirimDurumu: "gonderildi"`, tek deneme, hata yok.
+
+Her iki test kaydı silindi, üretim veritabanı boş bırakıldı. Gönderim “gelen kutusuna düştü” diye değil, Resend API’sinin kabul yanıtı (`200`) ve kaydın `gonderildi` durumuyla doğrulanmıştır.
 
 Başarısız bildirimleri toplu tekrar denemek için:
 
@@ -73,7 +104,7 @@ Betik en fazla 25 kaydı dener ve sonucu döndürür.
 
 1. Site oluşturulur, önizleme ortamına D1 (`DB`) ve R2 (`FILES`) eklenir.
 2. `deploy.json` manifesti ile `src/worker.js` ve `public/` yüklenir.
-3. Gizli değişkenler platformun Secrets bölümünden girilir: `RESEND_API_KEY`, `INCELEME_ANAHTARI`, `YONETIM_ANAHTARI`. Genel değişkenler `BILDIRIM_ALICI`, `GONDEREN_ADRES`, `SITE_URL`.
+3. Gizli değişkenler platformun Secrets bölümünden girilir: `RESEND_API_KEY`, `INCELEME_ANAHTARI`, `YONETIM_ANAHTARI`, `BILDIRIM_ALICI`, `GONDEREN_ADRES`. `SITE_URL` isteğe bağlıdır; tanımlı değilse istek adresinden üretilir.
 4. İlk yayından sonra D1 şeması uygulanır (Sites panelindeki D1 konsolu veya `wrangler d1 execute`).
 5. Başvuru formu bir kez gerçek gönderimle denenir, bildirim e-postası ve inceleme bağlantısı kontrol edilir.
 
@@ -91,24 +122,24 @@ npx wrangler deploy
 
 `SITE_URL` ve `GONDEREN_ADRES` değerlerini `wrangler.jsonc` içindeki `vars` bölümünde güncelleyin. Özel alan adı bağlandıktan sonra `SITE_URL` değerini o adres yapın.
 
-### Yayındaki ortamlar (24 Kasım 2026)
+### Yayındaki ortamlar (25 Kasım 2026)
 
 **Üretim (asıl adres)**
 
 - Adres: https://besiktasli-hukukcular-dernegi-pj10u7.freebuff.site
-- Durum: yayında (production), `deploy.json` manifesti ile dağıtıldı; düzenleme/silme dahil güncel sürüm.
+- Durum: yayında (production, `published: true`). Son dağıtım 25 Kasım 2026 11:02 UTC, istek `bhd-production-deploy-003` → `succeeded`. Bu sürüm kaldırılmış form açıklamasını ve marka alt sloganını içermez.
 - Bağlı kaynaklar: üretim için ayrı D1 `DB` ve R2 `FILES`; üretim veritabanı boş başlar, şema ilk API isteğinde kurulur.
-- Tanımlı gizli değişkenler (4/25): `INCELEME_ANAHTARI`, `YONETIM_ANAHTARI`, `BILDIRIM_ALICI`, `GONDEREN_ADRES`. `SITE_URL` tanımlı değildir; e-posta bağlantıları istek adresinden (üretim alan adı) üretilir.
-- Canlı API testi: `scripts/api-test.mjs` üretim adresine karşı 72/72 geçti; test kayıtları silinerek veritabanı boş bırakıldı.
+- Tanımlı gizli değişkenler (5/25): `INCELEME_ANAHTARI`, `YONETIM_ANAHTARI`, `BILDIRIM_ALICI`, `GONDEREN_ADRES`, `RESEND_API_KEY`. `SITE_URL` tanımlı değildir; e-posta bağlantıları istek adresinden (üretim alan adı) üretilir.
+- E-posta bildirimi çalışır durumda: uçtan uca doğrulandı (`gonderildi`), test kayıtları silindi, veritabanı boş.
+- Canlı API testi: `scripts/api-test.mjs` üretim adresine karşı 72/72 geçti (anahtar eklenmeden önceki sürüm). Betik artık 73 kontrol içerir; `RESEND_API_KEY` tanımlı olduğu için “sağlayıcı yokken durum `yapilandirilmadi`” kontrolü tasarım gereği başarısız olur. Bu betik üretime karşı çalıştırılırsa gerçek e-posta gönderir (bkz. bölüm 10).
 
 **Önizleme**
 
 - Adres: https://besiktasli-hukukcular-dernegi-pj10u7-preview.freebuff.site
-- Durum: yayında (preview), `deploy.json` manifesti ile dağıtıldı.
+- Durum: yayında (preview). Son dağıtım 25 Kasım 2026 10:51 UTC, istek `b7d41a62-3f28-4c95-8e0d-51a9c2f6b834` → `succeeded`; aynı sürüm canlıda doğrulandı.
 - Bağlı kaynaklar: D1 `DB`, R2 `FILES`. Şema ilk API isteğinde otomatik kurulur (idempotent).
-- Tanımlı gizli değişkenler (5/25): `INCELEME_ANAHTARI`, `YONETIM_ANAHTARI`, `SITE_URL`, `BILDIRIM_ALICI`, `GONDEREN_ADRES`.
-- **Eksik:** `RESEND_API_KEY` — tanımlanana kadar başvurular kaydedilir, e-posta bildirimi `yapilandirilmadi` durumunda bekler. Anahtar Resend hesabından alınıp Sites → Secrets bölümüne eklenmeli.
-- `GONDEREN_ADRES` şu an `basvuru@example.com` yer tutucusudur; gerçek gönderim için doğrulanmış alan adıyla değiştirilmelidir.
+- Tanımlı gizli değişkenler (6/25): `INCELEME_ANAHTARI`, `YONETIM_ANAHTARI`, `SITE_URL`, `BILDIRIM_ALICI`, `GONDEREN_ADRES`, `RESEND_API_KEY`.
+- `GONDEREN_ADRES` üretimle aynı geçici değerdir (`BHD Başvuru <onboarding@resend.dev>`); alan adı doğrulanınca iki ortamda birlikte değiştirilmelidir.
 - Önizleme ve üretim ortamları herkese açıktır; formu gerçek kişisel verilerle denemeyin. Her iki ortamın veritabanındaki test kayıtları silindi.
 
 ## 6. İçerik nereden güncellenir?
@@ -157,7 +188,7 @@ Uç noktalar: `GET /api/yonetim/basvurular?limit=&offset=&durum=`, `GET /api/yon
 1. **Onaylı tüzük metni** — sitede yayımlanmıyor; metin iletildiğinde talep edilirse ayrı bir bölüm olarak eklenir.
 2. **Onaylı KVKK aydınlatma metni** — formun başında yer alacak; şu anda bilgilendirme notu taslak niteliğindedir.
 3. **İmza adımı** — ıslak imza mı, e-imza mı kullanılacağı ve nasıl tamamlanacağı dernek yönetimince belirlenmeli.
-4. **Resend alan adı doğrulaması ve gönderen adresi** — `basvuru@example.com` yalnızca yerel geliştirme içindir, yayına alınmadan değiştirilmelidir.
+4. **Resend alan adı doğrulaması** — API anahtarı tanımlı ve gönderim uçtan uca çalışıyor; ancak dernek alan adı DNS ile doğrulanmadığı için gönderen geçici `BHD Başvuru <onboarding@resend.dev>` değerinde. Bu gönderen yalnızca `heavie@gmail.com` adresine teslim eder. Alan adı doğrulanıp `GONDEREN_ADRES` kalıcı adrese çevrilmeli (bölüm 4).
 5. **Telefon ve e-posta bilgileri** — siteye eklenecek kurumsal iletişim bilgileri iletilmedi.
 6. **Yönetim listesi ve unvanlar** — mevcut başkan bilgisi kaynak rapora dayanır; dernek onayı alınmalı.
 7. **Görseller** — slider ve hakkımızda görselleri yapay üretim yer tutuculardır; derneğin kendi arşivinden lisanslı fotoğraflarla değiştirilmelidir.
@@ -167,7 +198,7 @@ Uç noktalar: `GET /api/yonetim/basvurular?limit=&offset=&durum=`, `GET /api/yon
 
 ## 10. Yapılan kontroller
 
-Yerel Wrangler (workerd) ortamında ve yayındaki önizleme adresinde `npm run test:api` ile 37 kontrol çalıştırıldı; her iki ortamda da tümü geçti:
+`scripts/api-test.mjs` şu anda 73 kontrol içerir. Yerel Wrangler (workerd) ortamında ve yayındaki adreslerde `npm run test:api` ile çalıştırıldı; aşağıdaki davranışlar doğrulandı. Setin bir kontrolü (“E-posta sağlayıcısı yokken bildirim durumu ayrı izleniyor”) yalnızca `RESEND_API_KEY` tanımsızken geçer; anahtar tanımlı ortamda bu kontrol başarısız olur ve bu beklenen durumdur.
 
 - Sayfa, stil ve logo 200 döndü.
 - Geçerli başvuru 201 ile kaydedildi, referans üretildi, yanıtta kişisel veri yok.
@@ -178,7 +209,7 @@ Yerel Wrangler (workerd) ortamında ve yayındaki önizleme adresinde `npm run t
 - Geçersiz/süresi dolmuş inceleme belirteci 401 döndü; geçerli bağlantı bilgileri ve fotoğrafı `no-store` ile sundu.
 - Bildirim tekrar denemesi yetkisiz istekte 401, yetkili istekte 200 döndü.
 - Yönetim paneli: anahtarsız ve yanlış anahtarla 401; doğru anahtarla liste, toplam, kayıt bağlantısı ve durum filtresi; sayfalama sınırı; liste yanıtında T.C. kimlik numarası yok.
-- CSV indirme: anahtarsız 401; yetkili istekte `text/csv`, `attachment` ve `no-store`; UTF-8 BOM; dört sütunlu başlık; yeni kayıt dosyada; T.C. kimlik numarası, telefon, adres ve fotoğraf bilgisi dosyada yok; durum filtresi uygulanıyor (51 kontrolün tamamı geçti).
+- CSV indirme: anahtarsız 401; yetkili istekte `text/csv`, `attachment` ve `no-store`; UTF-8 BOM; dört sütunlu başlık; yeni kayıt dosyada; T.C. kimlik numarası, telefon, adres ve fotoğraf bilgisi dosyada yok; durum filtresi uygulanıyor.
 - Panel arayüzü yerelde tarayıcıda açıldı: anahtarla giriş, 6 kayıt, durum rozetleri, ayrıntı bağlantısı; 360 px’te kart düzeni, yatay taşma yok, 44 px altı hedef yok.
 - Canlı önizlemede panel sayfası ve yanlış anahtar yolu tarayıcıda doğrulandı: 401 sonrası “Anahtar geçersiz” mesajı göründü, anahtar oturumdan silindi. Canlıda doğru anahtarla liste görünümü, gizli anahtar sohbete yazılmadığı için yalnızca API testleriyle doğrulandı.
 
@@ -195,4 +226,10 @@ Tarayıcıda (Chromium, 1440×900, 768×900 ve 360×780) yapılan kontroller:
 - Form arayüzden doldurulup gönderildi; kayıt `BHD-2026-B475KW` referansıyla oluştu ve başarı paneli gerçek kayıt sonucunu gösterdi.
 - Üretilen inceleme bağlantısı tarayıcıda açıldı; başvuru bilgileri görüntülendi, fotoğraf alanı ve bildirim durumu yerinde.
 
-Test edilmeyenler: gerçek Resend gönderimi (API anahtarı yok), gerçek cihaz/Safari-Firefox matrisi, ekran okuyucu ile uçtan uca oturum. Görsel slider kırpımları 1440 px'te gözlendi; 360/768 px'te taşma ve ölçüler sayısal olarak doğrulandı, ancak bu iki genişlikte slider'ın görsel kırpımı ekran görüntüsüyle ayrıca incelenmedi.
+**E-posta anahtarı eklendikten sonra yapılan doğrulamalar (üretim):**
+
+- Gönderen testi: `onboarding@resend.dev` ile doğrudan Resend isteği `200`; `heavie@gmail.com` gönderenle `403` (`The gmail.com domain is not verified`).
+- Uçtan uca başvuru: `201`, `bildirimDurumu: "gonderildi"`, tek deneme, hata yok (`BHD-2026-9NSY4X`).
+- Son sürümün canlı kontrolü (önizleme ve üretim): `/`, `/uyelik`, `/styles.css` `200`; kaldırılan form açıklaması, `marka__alt` sloganı ve “Hukuk · Dayanışma · Camia” satırı `0`; `marka__ad` ve `adim-listesi` yerinde.
+
+Test edilmeyenler: bildirim e-postasının gelen kutusunda gözle görülmesi (yalnızca Resend API yanıtı ve kayıttaki `gonderildi` durumu doğrulandı), gerçek cihaz/Safari-Firefox matrisi, ekran okuyucu ile uçtan uca oturum. Görsel slider kırpımları 1440 px'te gözlendi; 360/768 px'te taşma ve ölçüler sayısal olarak doğrulandı, ancak bu iki genişlikte slider'ın görsel kırpımı ekran görüntüsüyle ayrıca incelenmedi.
