@@ -1,0 +1,9 @@
+node_modules/
+.wrangler/
+.tools/
+.dev.vars
+.env
+.secrets/
+.cloud-attachments/
+.DS_Store
+*.log

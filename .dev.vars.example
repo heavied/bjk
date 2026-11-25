@@ -1,0 +1,24 @@
+# Yerel geliştirme ayarları. Bu dosyayı `.dev.vars` olarak kopyalayın.
+# `.dev.vars` sürüm kontrolüne eklenmez ve yayına yüklenmez.
+
+# E-posta gönderimi (Resend). Anahtar yoksa başvurular kaydedilir,
+# bildirim "yapilandirilmadi" durumunda kuyrukta bekler.
+RESEND_API_KEY=
+
+# Başvuru bildirimlerinin gideceği adres
+BILDIRIM_ALICI=heavie@gmail.com
+
+# Resend'de doğrulanmış gönderen adresi
+GONDEREN_ADRES=BHD Başvuru <basvuru@example.com>
+
+# İnceleme bağlantısı imzası (en az 32 karakterlik rastgele değer)
+INCELEME_ANAHTARI=yerel-gelistirme-anahtari-32-karakter
+
+# Başarısız bildirimleri elle tekrar denemek için yönetim anahtarı
+YONETIM_ANAHTARI=yerel-yonetim-anahtari
+
+# Site adresi (e-posta içindeki bağlantılar için)
+SITE_URL=http://127.0.0.1:8787
+
+# Not: inceleme bağlantısı yalnızca `x-yonetim-anahtari` başlığı doğru olan
+# isteklerde API yanıtında döner (test doğrulaması için).

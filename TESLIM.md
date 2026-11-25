@@ -1,0 +1,198 @@
+# Beşiktaşlı Hukukçular Derneği — Teslim Notu
+
+Kurumsal ana sayfa ve ayrı üyelik başvuru sayfası ile başvuru altyapısı. Siyah–beyaz–kırmızı tasarım; ana sayfada Hakkımızda, Üyelik çağrısı ve İletişim bölümleri, iletişim alanında gömülü Google Haritalar görünümü.
+
+## 1. Teslim edilenler
+
+| Bileşen | Konum |
+| --- | --- |
+| Ana sayfa (HTML/CSS/JS) | `public/index.html`, `public/styles.css`, `public/app.js` |
+| Üyelik başvuru sayfası | `public/uyelik.html` — `/uyelik` adresinde yayımlanır |
+| Logo ve görseller | `public/assets/` (logo: `logo-bhd.png`, `logo-bhd-256.png`, `favicon.png`; görseller: `assets/img/`) |
+| Sunucu API'si (Cloudflare Worker) | `src/worker.js` |
+| Veritabanı şeması | `migrations/0001_init.sql` |
+| Başvuru inceleme sayfası | `public/basvuru-inceleme.html`, `public/basvuru-inceleme.js` |
+| Yönetim paneli | `public/yonetim.html`, `public/yonetim.css`, `public/yonetim.js` |
+| Yerel/üretim yapılandırması | `wrangler.jsonc`, `deploy.json` |
+| Örnek ortam ayarları | `.dev.vars.example` |
+| API sınama betiği | `scripts/api-test.mjs` |
+
+Çalışma biçimi: statik dosyalar Cloudflare Assets üzerinden sunulur, `/api/*` yollarını Worker karşılar. Başvurular D1 veritabanına, fotoğraflar R2 kovasına yazılır; bildirim Resend üzerinden e-posta ile gönderilir.
+
+## 2. Yerel kurulum
+
+Gereksinim: Node.js 20 veya üzeri.
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars     # değerleri doldurun
+npm run db:local                   # yerel D1 tablosunu oluşturur
+npm run dev                        # http://127.0.0.1:8787
+npm run test:api                   # ayrı bir terminalde, sunucu açıkken
+```
+
+- `npm run db:reset` yerel veritabanını silip yeniden kurar.
+- `.dev.vars` sürüm kontrolüne girmez. E-posta anahtarı boş bırakılırsa başvurular kaydedilir, bildirim `yapilandirilmadi` durumunda kuyrukta bekler.
+- İnceleme bağlantısı, API yanıtında yalnızca `x-yonetim-anahtari` başlığı `YONETIM_ANAHTARI` ile eşleşen doğrulama isteklerinde döner. Sınama betiği bu başlığı kullanır; herkese açık yanıtlarda bağlantı yer almaz.
+
+## 3. Ortam değişkenleri
+
+| Değişken | Zorunlu | Açıklama |
+| --- | --- | --- |
+| `RESEND_API_KEY` | Bildirim için | Resend API anahtarı. Tanımlı değilse başvuru yine kaydedilir. |
+| `BILDIRIM_ALICI` | Evet | Başvuru bildirimlerinin gideceği adres (`heavie@gmail.com`). |
+| `GONDEREN_ADRES` | Evet | Resend'de doğrulanmış gönderen, ör. `BHD Başvuru <basvuru@alanadi.org>`. |
+| `INCELEME_ANAHTARI` | Evet | İnceleme bağlantısı imza anahtarı (en az 32 karakter rastgele değer). |
+| `INCELEME_BAGLANTI_TTL_SANIYE` | Hayır | Bağlantı ömrü; varsayılan 604800 (7 gün). |
+| `YONETIM_ANAHTARI` | Hayır | Başarısız bildirimleri elle tekrar denemek için taşıyıcı anahtar. |
+| `SITE_URL` | Evet | Sitenin herkese açık adresi; e-posta bağlantıları bu adresten üretilir. |
+
+Sağlayıcı anahtarları yalnızca ortam değişkenlerinde tutulur; kaynak kodda, istemcide ve loglarda yer almaz.
+
+## 4. E-posta gönderimi (Resend)
+
+1. resend.com üzerinde hesap açın, gönderim yapılacak alan adını DNS kayıtlarıyla doğrulayın.
+2. API anahtarı oluşturup `RESEND_API_KEY` olarak tanımlayın.
+3. `GONDEREN_ADRES` değerini doğrulanmış alan adından bir adres yapın (ör. `basvuru@dernek.org`).
+4. Yerelde `.dev.vars`, yayında platformun gizli değişkenlerine ekleyin.
+
+E-posta konusu yalnızca `Başvuru BHD-YYYY-XXXXXX` biçimindedir. Gövdede kişisel veri bulunmaz; yalnızca referans, alınma zamanı ve süreli inceleme bağlantısı yer alır. Sağlayıcı yoksa/başarısız olursa kayıt korunur, `bildirim_durumu` alanı `yapilandirilmadi` veya `basarisiz` olarak ayrı izlenir. Gönderim başarısız olduğunda 3 kez otomatik denenir.
+
+Başarısız bildirimleri toplu tekrar denemek için:
+
+```bash
+curl -X POST https://SITE_ADRESI/api/yonetim/bildirim-tekrar \
+  -H "Authorization: Bearer $YONETIM_ANAHTARI"
+```
+
+Betik en fazla 25 kaydı dener ve sonucu döndürür.
+
+## 5. Yayına alma
+
+### Seçenek A — Freebuff Sites (önerilen)
+
+1. Site oluşturulur, önizleme ortamına D1 (`DB`) ve R2 (`FILES`) eklenir.
+2. `deploy.json` manifesti ile `src/worker.js` ve `public/` yüklenir.
+3. Gizli değişkenler platformun Secrets bölümünden girilir: `RESEND_API_KEY`, `INCELEME_ANAHTARI`, `YONETIM_ANAHTARI`. Genel değişkenler `BILDIRIM_ALICI`, `GONDEREN_ADRES`, `SITE_URL`.
+4. İlk yayından sonra D1 şeması uygulanır (Sites panelindeki D1 konsolu veya `wrangler d1 execute`).
+5. Başvuru formu bir kez gerçek gönderimle denenir, bildirim e-postası ve inceleme bağlantısı kontrol edilir.
+
+### Seçenek B — Cloudflare Workers
+
+```bash
+npx wrangler d1 create bhd-basvuru         # database_id değerini wrangler.jsonc'ye yazın
+npx wrangler r2 bucket create bhd-basvuru-fotograf
+npx wrangler d1 execute DB --remote --file=migrations/0001_init.sql
+npx wrangler secret put RESEND_API_KEY
+npx wrangler secret put INCELEME_ANAHTARI
+npx wrangler secret put YONETIM_ANAHTARI
+npx wrangler deploy
+```
+
+`SITE_URL` ve `GONDEREN_ADRES` değerlerini `wrangler.jsonc` içindeki `vars` bölümünde güncelleyin. Özel alan adı bağlandıktan sonra `SITE_URL` değerini o adres yapın.
+
+### Yayındaki ortamlar (24 Kasım 2026)
+
+**Üretim (asıl adres)**
+
+- Adres: https://besiktasli-hukukcular-dernegi-pj10u7.freebuff.site
+- Durum: yayında (production), `deploy.json` manifesti ile dağıtıldı; düzenleme/silme dahil güncel sürüm.
+- Bağlı kaynaklar: üretim için ayrı D1 `DB` ve R2 `FILES`; üretim veritabanı boş başlar, şema ilk API isteğinde kurulur.
+- Tanımlı gizli değişkenler (4/25): `INCELEME_ANAHTARI`, `YONETIM_ANAHTARI`, `BILDIRIM_ALICI`, `GONDEREN_ADRES`. `SITE_URL` tanımlı değildir; e-posta bağlantıları istek adresinden (üretim alan adı) üretilir.
+- Canlı API testi: `scripts/api-test.mjs` üretim adresine karşı 72/72 geçti; test kayıtları silinerek veritabanı boş bırakıldı.
+
+**Önizleme**
+
+- Adres: https://besiktasli-hukukcular-dernegi-pj10u7-preview.freebuff.site
+- Durum: yayında (preview), `deploy.json` manifesti ile dağıtıldı.
+- Bağlı kaynaklar: D1 `DB`, R2 `FILES`. Şema ilk API isteğinde otomatik kurulur (idempotent).
+- Tanımlı gizli değişkenler (5/25): `INCELEME_ANAHTARI`, `YONETIM_ANAHTARI`, `SITE_URL`, `BILDIRIM_ALICI`, `GONDEREN_ADRES`.
+- **Eksik:** `RESEND_API_KEY` — tanımlanana kadar başvurular kaydedilir, e-posta bildirimi `yapilandirilmadi` durumunda bekler. Anahtar Resend hesabından alınıp Sites → Secrets bölümüne eklenmeli.
+- `GONDEREN_ADRES` şu an `basvuru@example.com` yer tutucusudur; gerçek gönderim için doğrulanmış alan adıyla değiştirilmelidir.
+- Önizleme ve üretim ortamları herkese açıktır; formu gerçek kişisel verilerle denemeyin. Her iki ortamın veritabanındaki test kayıtları silindi.
+
+## 6. İçerik nereden güncellenir?
+
+| İçerik | Dosya / yer |
+| --- | --- |
+| İletişim bilgileri | `public/index.html` içindeki `#iletisim` bölümü ve alt bilgi |
+| Hakkımızda metni ve yönetim bilgileri | `public/index.html` içindeki `#hakkimizda` bölümü |
+| Ana slider görselleri ve metinleri | `public/assets/img/hero-1..3.jpg` ve `index.html` içindeki `[data-slayt]` blokları |
+| Logo | `public/assets/logo-bhd.png` (512×512), `logo-bhd-256.png`, `favicon.png` |
+| Üyelik formu alanları ve form adımları | `public/uyelik.html` |
+| KVKK aydınlatma metni | `public/uyelik.html` içindeki “Kişisel veriler” bilgi kutusu (onaylı metin gelince değiştirilecek) |
+| Başvuru alıcısı | `BILDIRIM_ALICI` ortam değişkeni |
+
+
+## 7. Yönetim paneli
+
+Adres: `/yonetim.html` (site alt bilgisinde “Yönetim paneli” bağlantısı). E-posta bağlantısına ihtiyaç duymadan başvuruları görmek için.
+
+- Giriş: `YONETIM_ANAHTARI` değeri. Anahtar yalnızca sekme oturumunda (`sessionStorage`) tutulur, çıkışta silinir; çerez veya kalıcı depolama kullanılmaz.
+- Liste: referans, tarih, ad soyad, bildirim durumu (gönderildi / başarısız / yapılandırılmadı / beklemede), fotoğraf var/yok, “Ayrıntılar” bağlantısı ve kayıt başına “Düzenle” / “Sil” düğmeleri.
+- Ayrıntılar bağlantısı her kayıt için sunucuda imzalanır (7 gün) ve mevcut inceleme sayfasını açar; T.C. kimlik numarası ve diğer hassas alanlar listede gösterilmez, yalnızca bu bağlantının arkasındadır.
+- Durum filtresi, sayfalama (“Daha fazla göster”, 50’şer) ve “Bildirimleri yeniden dene” düğmesi (başarısız/kuyruktaki bildirimler için mevcut yönetim uç noktasını kullanır).
+- CSV indirme: “CSV indir” düğmesi, o an seçili durum filtresiyle tüm kayıtları `basvurular-YYYY-AA-GG.csv` olarak indirir. Dosyada yalnızca referans, tarih, ad soyad ve bildirim durumu bulunur; T.C. kimlik numarası, telefon, adres ve fotoğraf dosyaya yazılmaz. Dosya Excel’de Türkçe karakterlerin bozulmaması için UTF-8 BOM ve `;` ayracıyla üretilir; hücreler tırnaklanır ve `=`, `+`, `-`, `@` ile başlayan değerler formül olarak çalışmasın diye etkisizleştirilir.
+- Düzenleme: satırdaki “Düzenle” düğmesi pencereyi açar; ad soyad, T.C. kimlik numarası, doğum tarihi/yeri, baba ve ana adı, cep telefonu, meslek, medeni hâl, ikametgâh adresi, yasal engel ve açıklaması değiştirilebilir. Kaydetmeden önce alanlar sunucuda başvuru formuyla aynı kurallarla yeniden doğrulanır; hata varsa alanlar işaretlenir ve kayıt yazılmaz. Referans, kayıt tarihi, bildirim durumu ve fotoğraf bu ekrandan değişmez.
+- Silme: “Sil” düğmesi onay penceresi açar. Onaylanınca D1 kaydı ve varsa R2 fotoğrafı kalıcı olarak silinir; işlem geri alınamaz.
+- Mobilde tablo yerine kart düzeni; tüm hedefler en az 44 px, sayfa `noindex`.
+
+Uç noktalar: `GET /api/yonetim/basvurular?limit=&offset=&durum=`, `GET /api/yonetim/basvurular.csv?durum=`, `GET /api/yonetim/basvuru?id=`, `POST /api/yonetim/basvuru-guncelle` (`{ id, veri }`), `POST /api/yonetim/basvuru-sil` (`{ id }`) ve `POST /api/yonetim/bildirim-tekrar`; hepsi `Authorization: Bearer $YONETIM_ANAHTARI` ister. Anahtar tanımlı değilse 503, yanlışsa 401 döner. Güncelleme ve silme istekleri farklı kaynaktan gelirse 403 ile reddedilir; doğrulama başarısız alanlar güncellemede 422 ile döner.
+
+## 8. Üyelik formunun davranışı
+
+- Form ayrı bir sayfadadır (`/uyelik`); ana sayfadaki üyelik çağrısı ve menü bağlantıları bu sayfaya gider.
+- Üç adım: kimlik/nüfus, meslek/iletişim, beyan ve gönderim. Tek sütun, mobil öncelikli.
+- Geri dönüşte girilen yanıtlar korunur; üçüncü adımda düzenlenebilir özet gösterilir.
+- Zorunlu alanlar yalnızca kâğıt formdaki temel alanlardır. Eski nüfus cüzdanı alanları (cilt, sayfa, kütük sıra no, veriliş bilgileri), baba adı, ana adı, nüfusa kayıt bilgileri, medeni hâl, meslek ve iş adresi isteğe bağlıdır.
+- “Tüzüğü okudum” beyanı, onaylı tüzük yayımlanana kadar **alınmaz**. Form yan panelinde imza adımının dernek yönetimince yürütüleceği açıkça belirtilir; onay kutuları imza yerine sunulmaz.
+- Her geçerli başvuru D1'e yazılır, referans üretir ve `heavie@gmail.com` adresine bildirilir.
+- Aynı başvuru anahtarıyla ikinci gönderim yeni kayıt oluşturmaz; aynı referans döner (çift tıklama koruması).
+- Sunucu taraflı doğrulama: zorunlu alanlar, T.C. kimlik numarası algoritması, telefon, tarihler, uzunluklar, fotoğraf türü (JPEG/PNG/WebP, sihirli bayt kontrolü) ve 2 MB boyut sınırı.
+- Kişiye özel inceleme bağlantısı HMAC ile imzalanır, varsayılan 7 gün geçerlidir; belirteç URL sorgu dizesinde değil `#` bölümünde taşınır ve sunucuya POST gövdesiyle gönderilir.
+- Başarı mesajı gerçek kayıt sonucuna göre gösterilir; e-posta durumu ayrıca belirtilir.
+
+## 9. Bekleyen resmî belgeler ve servis ayarları
+
+1. **Onaylı tüzük metni** — sitede yayımlanmıyor; metin iletildiğinde talep edilirse ayrı bir bölüm olarak eklenir.
+2. **Onaylı KVKK aydınlatma metni** — formun başında yer alacak; şu anda bilgilendirme notu taslak niteliğindedir.
+3. **İmza adımı** — ıslak imza mı, e-imza mı kullanılacağı ve nasıl tamamlanacağı dernek yönetimince belirlenmeli.
+4. **Resend alan adı doğrulaması ve gönderen adresi** — `basvuru@example.com` yalnızca yerel geliştirme içindir, yayına alınmadan değiştirilmelidir.
+5. **Telefon ve e-posta bilgileri** — siteye eklenecek kurumsal iletişim bilgileri iletilmedi.
+6. **Yönetim listesi ve unvanlar** — mevcut başkan bilgisi kaynak rapora dayanır; dernek onayı alınmalı.
+7. **Görseller** — slider ve hakkımızda görselleri yapay üretim yer tutuculardır; derneğin kendi arşivinden lisanslı fotoğraflarla değiştirilmelidir.
+8. **Veri saklama süresi ve başvuru arşivi** — kabul/ret sonrası saklama ve silme politikası belirlenmeli; D1 yedeği alınmalı.
+9. **Alan adı ve SSL** — yayın adresi kesinleşince `SITE_URL` güncellenmeli.
+10. **Trafik koruması** — istek hızı sınırlandırması (rate limit) eklenmedi; yayın öncesi değerlendirilmelidir.
+
+## 10. Yapılan kontroller
+
+Yerel Wrangler (workerd) ortamında ve yayındaki önizleme adresinde `npm run test:api` ile 37 kontrol çalıştırıldı; her iki ortamda da tümü geçti:
+
+- Sayfa, stil ve logo 200 döndü.
+- Geçerli başvuru 201 ile kaydedildi, referans üretildi, yanıtta kişisel veri yok.
+- Aynı anahtarla yinelenen gönderim ikinci kayıt oluşturmadı.
+- Geçersiz T.C. kimlik numarası, boş ad soyad ve geçersiz telefon 422 ile reddedildi.
+- Yanlış fotoğraf türü ve 2 MB üzeri fotoğraf reddedildi.
+- Farklı kaynaktan (Origin) gelen istek 403 döndü.
+- Geçersiz/süresi dolmuş inceleme belirteci 401 döndü; geçerli bağlantı bilgileri ve fotoğrafı `no-store` ile sundu.
+- Bildirim tekrar denemesi yetkisiz istekte 401, yetkili istekte 200 döndü.
+- Yönetim paneli: anahtarsız ve yanlış anahtarla 401; doğru anahtarla liste, toplam, kayıt bağlantısı ve durum filtresi; sayfalama sınırı; liste yanıtında T.C. kimlik numarası yok.
+- CSV indirme: anahtarsız 401; yetkili istekte `text/csv`, `attachment` ve `no-store`; UTF-8 BOM; dört sütunlu başlık; yeni kayıt dosyada; T.C. kimlik numarası, telefon, adres ve fotoğraf bilgisi dosyada yok; durum filtresi uygulanıyor (51 kontrolün tamamı geçti).
+- Panel arayüzü yerelde tarayıcıda açıldı: anahtarla giriş, 6 kayıt, durum rozetleri, ayrıntı bağlantısı; 360 px’te kart düzeni, yatay taşma yok, 44 px altı hedef yok.
+- Canlı önizlemede panel sayfası ve yanlış anahtar yolu tarayıcıda doğrulandı: 401 sonrası “Anahtar geçersiz” mesajı göründü, anahtar oturumdan silindi. Canlıda doğru anahtarla liste görünümü, gizli anahtar sohbete yazılmadığı için yalnızca API testleriyle doğrulandı.
+
+Yayındaki önizlemede ayrıca: HTML/CSS/JS/JSON içerik türleri doğru sunuldu; form gerçek uç noktaya gönderilerek `BHD-2026-L937GM` referansıyla kaydedildi; inceleme bağlantısı tarayıcıda açıldı ve fotoğraf R2'den geldi; boş hata mesajlarının görünmediği (25 gizli hata alanı) doğrulandı.
+
+Tarayıcıda (Chromium, 1440×900, 768×900 ve 360×780) yapılan kontroller:
+
+- Her üç genişlikte `scrollWidth` görüntü alanına eşit; yatay taşma yok.
+- Görünür tüm bağlantı, düğme, sekme ve form alanları en az 44 px yüksekliğinde.
+- Mobil menü açılıp kapanıyor, `aria-expanded` güncelleniyor, odak ilk bağlantıya taşınıyor, bağlantılar 60 px yüksekliğinde.
+- Slider okları, noktaları ve sayaç elle ilerliyor; otomatik geçiş yok.
+- Boş form gönderiminde 4 alan hatası, `aria-invalid`, görünür hata özeti ve ilk hatalı alana odak doğrulandı.
+- Adım 1'den adım 2'ye geçip geri dönüldüğünde girilen ad soyad korunuyor; 3. adımda üç gruplu özet oluşuyor.
+- Form arayüzden doldurulup gönderildi; kayıt `BHD-2026-B475KW` referansıyla oluştu ve başarı paneli gerçek kayıt sonucunu gösterdi.
+- Üretilen inceleme bağlantısı tarayıcıda açıldı; başvuru bilgileri görüntülendi, fotoğraf alanı ve bildirim durumu yerinde.
+
+Test edilmeyenler: gerçek Resend gönderimi (API anahtarı yok), gerçek cihaz/Safari-Firefox matrisi, ekran okuyucu ile uçtan uca oturum. Görsel slider kırpımları 1440 px'te gözlendi; 360/768 px'te taşma ve ölçüler sayısal olarak doğrulandı, ancak bu iki genişlikte slider'ın görsel kırpımı ekran görüntüsüyle ayrıca incelenmedi.

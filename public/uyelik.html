@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Üyelik başvurusu — Beşiktaşlı Hukukçular Derneği</title>
+  <meta name="description" content="Beşiktaşlı Hukukçular Derneği üyelik başvuru formu: kimlik ve nüfus bilgileri, meslek ve iletişim, beyan ve gönderim.">
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="icon" href="/assets/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="atlama-baglantisi" href="#icerik">İçeriğe geç</a>
+
+  <header class="ust-bar" data-ust-bar>
+    <div class="kap">
+      <p class="ust-bar__bilgi">Kütük No 06-135-121 · Kuruluş 2019 · Çankaya, Ankara</p>
+      <a class="ust-bar__baglanti" href="/">Ana sayfa</a>
+    </div>
+  </header>
+
+  <header class="site-basligi" data-site-basligi>
+    <div class="kap site-basligi__ic">
+      <a class="marka" href="/" aria-label="Beşiktaşlı Hukukçular Derneği, ana sayfa">
+        <span class="marka__rozet"><img src="/assets/logo-bhd-256.png" alt="" width="56" height="56"></span>
+        <span class="marka__metin">
+          <span class="marka__ad">Beşiktaşlı Hukukçular Derneği</span>
+        </span>
+      </a>
+
+      <button class="menu-dugmesi" type="button" aria-expanded="false" aria-controls="ana-menu" data-menu-dugmesi>
+        <span class="menu-dugmesi__cubuk" aria-hidden="true"></span>
+        <span class="menu-dugmesi__cubuk" aria-hidden="true"></span>
+        <span class="menu-dugmesi__cubuk" aria-hidden="true"></span>
+        <span class="gizli">Menüyü aç / kapat</span>
+      </button>
+
+      <nav class="ana-menu" id="ana-menu" aria-label="Ana menü" data-ana-menu>
+        <ul>
+          <li><a href="/#hakkimizda">Hakkımızda</a></li>
+          <li><a href="/uyelik" aria-current="page">Üyelik</a></li>
+          <li><a href="/#iletisim">İletişim</a></li>
+          <li><a class="dugme dugme--kucuk" href="/">Ana sayfa</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="icerik">
+    <h1 class="gizli">Beşiktaşlı Hukukçular Derneği üyelik başvurusu</h1>
+
+    <section class="bolum bolum--form" id="uyelik" aria-labelledby="uyelik-baslik">
+      <div class="kap">
+        <div class="bolum__basi">
+          <p class="etiket">Üyelik</p>
+          <h2 id="uyelik-baslik">Üyelik başvurusu</h2>
+        </div>
+
+        <div class="uyelik">
+          <aside class="uyelik__yan" aria-label="Başvuru bilgileri">
+            <ol class="adim-listesi">
+              <li><span>01</span><div><strong>Kimlik ve nüfus bilgileri</strong><p>Ad soyad, T.C. kimlik numarası, doğum bilgileri, nüfusa kayıt bilgileri ve fotoğraf.</p></div></li>
+              <li><span>02</span><div><strong>Meslek ve iletişim</strong><p>Medeni hâl, iş/meslek, ikametgâh ve iş adresi, cep telefonu.</p></div></li>
+              <li><span>03</span><div><strong>Beyan ve gönderim</strong><p>Yanıtlarınızın özeti, yasal engel beyanı ve başvurunun gönderilmesi.</p></div></li>
+            </ol>
+
+            <div class="bilgi-kutusu">
+              <h3>Eski nüfus cüzdanı bilgileri</h3>
+              <p>Cilt no, sayfa no ve kütük sıra no alanları isteğe bağlıdır. Yeni kimlik sahipleri bu alanları boş bırakabilir; başvuru bu nedenle engellenmez.</p>
+            </div>
+
+            <div class="bilgi-kutusu">
+              <h3>İmza adımı</h3>
+              <p>Bu dijital başvuru, kâğıt formdaki ıslak imzanın yerine geçmez. Derneğin belirleyeceği imza adımı (ıslak imza veya e-imza) başvurunun değerlendirilmesi sırasında tamamlanır.</p>
+            </div>
+
+            <div class="bilgi-kutusu">
+              <h3>Kişisel veriler</h3>
+              <p>Başvuru bilgileri yalnızca üyelik değerlendirmesi için dernek yönetimine iletilir. Fotoğraf ve kimlik bilgileri e-posta gövdesine yazılmaz; yalnızca süreli, kişiye özel bağlantıdan görüntülenir.</p>
+              <p class="kucuk-not">Aydınlatma metni: derneğin onaylı metni henüz iletilmediği için bu alanda yer almıyor. Metin iletildiğinde formun başında yayımlanacak.</p>
+            </div>
+          </aside>
+
+          <div class="form-kart">
+            <div class="form-kart__basi">
+              <p class="form-kart__adim" data-adim-etiket>1. adım / 3</p>
+              <h3 data-adim-baslik>Kimlik ve nüfus bilgileri</h3>
+            </div>
+
+            <div class="ilerleme" aria-hidden="true"><span data-ilerleme></span></div>
+
+            <form id="uyelik-formu" novalidate data-form>
+              <div class="form-uyari" role="alert" data-form-uyari hidden></div>
+
+              <section class="adim is-aktif" data-adim="1" aria-labelledby="adim-1-baslik">
+                <h4 class="gizli" id="adim-1-baslik">Kimlik ve nüfus bilgileri</h4>
+
+                <div class="alan" data-alan="adSoyad">
+                  <label for="adSoyad">Ad soyad <span class="zorunlu">*</span></label>
+                  <input type="text" id="adSoyad" name="adSoyad" autocomplete="name" required aria-describedby="adSoyad-hata">
+                  <p class="alan__hata" id="adSoyad-hata" data-hata hidden></p>
+                </div>
+
+                <div class="alan-satir">
+                  <div class="alan" data-alan="tckn">
+                    <label for="tckn">T.C. kimlik numarası <span class="zorunlu">*</span></label>
+                    <input type="text" id="tckn" name="tckn" inputmode="numeric" maxlength="11" autocomplete="off" required aria-describedby="tckn-hata tckn-ipucu">
+                    <p class="alan__ipucu" id="tckn-ipucu">11 haneli kimlik numaranız.</p>
+                    <p class="alan__hata" id="tckn-hata" data-hata hidden></p>
+                  </div>
+                  <div class="alan" data-alan="dogumTarihi">
+                    <label for="dogumTarihi">Doğum tarihi <span class="zorunlu">*</span></label>
+                    <input type="date" id="dogumTarihi" name="dogumTarihi" required aria-describedby="dogumTarihi-hata">
+                    <p class="alan__hata" id="dogumTarihi-hata" data-hata hidden></p>
+                  </div>
+                </div>
+
+                <div class="alan-satir">
+                  <div class="alan" data-alan="dogumYeri">
+                    <label for="dogumYeri">Doğum yeri <span class="zorunlu">*</span></label>
+                    <input type="text" id="dogumYeri" name="dogumYeri" autocomplete="address-level2" required aria-describedby="dogumYeri-hata">
+                    <p class="alan__hata" id="dogumYeri-hata" data-hata hidden></p>
+                  </div>
+                  <div class="alan" data-alan="babaAdi">
+                    <label for="babaAdi">Baba adı</label>
+                    <input type="text" id="babaAdi" name="babaAdi" aria-describedby="babaAdi-hata">
+                    <p class="alan__hata" id="babaAdi-hata" data-hata hidden></p>
+                  </div>
+                </div>
+
+                <div class="alan" data-alan="anaAdi">
+                  <label for="anaAdi">Ana adı</label>
+                  <input type="text" id="anaAdi" name="anaAdi" aria-describedby="anaAdi-hata">
+                  <p class="alan__hata" id="anaAdi-hata" data-hata hidden></p>
+                </div>
+
+                <fieldset class="alan-grubu">
+                  <legend>Nüfusa kayıtlı bilgiler</legend>
+                  <div class="alan-satir">
+                    <div class="alan" data-alan="nufusIl">
+                      <label for="nufusIl">İl</label>
+                      <input type="text" id="nufusIl" name="nufusIl" aria-describedby="nufusIl-hata">
+                      <p class="alan__hata" id="nufusIl-hata" data-hata hidden></p>
+                    </div>
+                    <div class="alan" data-alan="nufusIlce">
+                      <label for="nufusIlce">İlçe</label>
+                      <input type="text" id="nufusIlce" name="nufusIlce" aria-describedby="nufusIlce-hata">
+                      <p class="alan__hata" id="nufusIlce-hata" data-hata hidden></p>
+                    </div>
+                  </div>
+                  <div class="alan" data-alan="nufusMahalle">
+                    <label for="nufusMahalle">Mahalle / köy</label>
+                    <input type="text" id="nufusMahalle" name="nufusMahalle" aria-describedby="nufusMahalle-hata">
+                    <p class="alan__hata" id="nufusMahalle-hata" data-hata hidden></p>
+                  </div>
+                </fieldset>
+
+                <fieldset class="alan-grubu">
+                  <legend>Eski nüfus cüzdanı bilgileri <span class="istege-bagli">(varsa)</span></legend>
+                  <div class="alan-satir alan-satir--uc">
+                    <div class="alan" data-alan="ciltNo">
+                      <label for="ciltNo">Cilt no</label>
+                      <input type="text" id="ciltNo" name="ciltNo" inputmode="numeric" aria-describedby="ciltNo-hata">
+                      <p class="alan__hata" id="ciltNo-hata" data-hata hidden></p>
+                    </div>
+                    <div class="alan" data-alan="sayfaNo">
+                      <label for="sayfaNo">Sayfa no</label>
+                      <input type="text" id="sayfaNo" name="sayfaNo" inputmode="numeric" aria-describedby="sayfaNo-hata">
+                      <p class="alan__hata" id="sayfaNo-hata" data-hata hidden></p>
+                    </div>
+                    <div class="alan" data-alan="kutukSiraNo">
+                      <label for="kutukSiraNo">Kütük sıra no</label>
+                      <input type="text" id="kutukSiraNo" name="kutukSiraNo" inputmode="numeric" aria-describedby="kutukSiraNo-hata">
+                      <p class="alan__hata" id="kutukSiraNo-hata" data-hata hidden></p>
+                    </div>
+                  </div>
+                  <div class="alan-satir">
+                    <div class="alan" data-alan="cuzdanVerilisNedeni">
+                      <label for="cuzdanVerilisNedeni">Veriliş nedeni</label>
+                      <input type="text" id="cuzdanVerilisNedeni" name="cuzdanVerilisNedeni" aria-describedby="cuzdanVerilisNedeni-hata">
+                      <p class="alan__hata" id="cuzdanVerilisNedeni-hata" data-hata hidden></p>
+                    </div>
+                    <div class="alan" data-alan="cuzdanVerilisTarihi">
+                      <label for="cuzdanVerilisTarihi">Veriliş tarihi</label>
+                      <input type="date" id="cuzdanVerilisTarihi" name="cuzdanVerilisTarihi" aria-describedby="cuzdanVerilisTarihi-hata">
+                      <p class="alan__hata" id="cuzdanVerilisTarihi-hata" data-hata hidden></p>
+                    </div>
+                  </div>
+                </fieldset>
+
+                <div class="alan" data-alan="foto">
+                  <label for="foto">Fotoğraf <span class="istege-bagli">(isteğe bağlı)</span></label>
+                  <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp" aria-describedby="foto-ipucu foto-hata">
+                  <p class="alan__ipucu" id="foto-ipucu">JPEG, PNG veya WebP; en fazla 2 MB.</p>
+                  <p class="alan__hata" id="foto-hata" data-hata hidden></p>
+                  <div class="foto-onizleme" data-foto-onizleme hidden>
+                    <img alt="Seçilen fotoğrafın önizlemesi" data-foto-gorsel width="96" height="120">
+                    <button class="baglanti-dugme" type="button" data-foto-kaldir>Fotoğrafı kaldır</button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="adim" data-adim="2" aria-labelledby="adim-2-baslik" hidden>
+                <h4 class="gizli" id="adim-2-baslik">Meslek ve iletişim bilgileri</h4>
+
+                <div class="alan-satir">
+                  <div class="alan" data-alan="medeniHal">
+                    <label for="medeniHal">Medeni hâl</label>
+                    <select id="medeniHal" name="medeniHal" aria-describedby="medeniHal-hata">
+                      <option value="">Seçiniz</option>
+                      <option value="Bekâr">Bekâr</option>
+                      <option value="Evli">Evli</option>
+                      <option value="Boşanmış">Boşanmış</option>
+                      <option value="Eşi vefat etmiş">Eşi vefat etmiş</option>
+                      <option value="Belirtmek istemiyorum">Belirtmek istemiyorum</option>
+                    </select>
+                    <p class="alan__hata" id="medeniHal-hata" data-hata hidden></p>
+                  </div>
+                  <div class="alan" data-alan="meslek">
+                    <label for="meslek">İş / meslek</label>
+                    <input type="text" id="meslek" name="meslek" autocomplete="organization-title" aria-describedby="meslek-hata">
+                    <p class="alan__hata" id="meslek-hata" data-hata hidden></p>
+                  </div>
+                </div>
+
+                <div class="alan" data-alan="cepTelefonu">
+                  <label for="cepTelefonu">Cep telefonu <span class="zorunlu">*</span></label>
+                  <input type="tel" id="cepTelefonu" name="cepTelefonu" inputmode="tel" autocomplete="tel" required aria-describedby="cepTelefonu-ipucu cepTelefonu-hata">
+                  <p class="alan__ipucu" id="cepTelefonu-ipucu">Örnek: 0532 000 00 00</p>
+                  <p class="alan__hata" id="cepTelefonu-hata" data-hata hidden></p>
+                </div>
+
+                <div class="alan" data-alan="ikametAdresi">
+                  <label for="ikametAdresi">İkametgâh adresi <span class="zorunlu">*</span></label>
+                  <textarea id="ikametAdresi" name="ikametAdresi" rows="3" autocomplete="street-address" required aria-describedby="ikametAdresi-hata"></textarea>
+                  <p class="alan__hata" id="ikametAdresi-hata" data-hata hidden></p>
+                </div>
+
+                <div class="alan" data-alan="isAdresi">
+                  <label for="isAdresi">İş adresi</label>
+                  <textarea id="isAdresi" name="isAdresi" rows="3" aria-describedby="isAdresi-hata"></textarea>
+                  <p class="alan__hata" id="isAdresi-hata" data-hata hidden></p>
+                </div>
+              </section>
+
+              <section class="adim" data-adim="3" aria-labelledby="adim-3-baslik" hidden>
+                <h4 class="gizli" id="adim-3-baslik">Beyan ve gönderim</h4>
+
+                <div class="ozet" data-ozet></div>
+
+                <fieldset class="alan-grubu" data-alan="yasalEngel">
+                  <legend>Üyeliğe yasal bir engeliniz var mı? <span class="zorunlu">*</span></legend>
+                  <div class="secenekler">
+                    <label class="secenek"><input type="radio" name="yasalEngel" value="yok" required> Hayır, üyeliğe yasal engelim yok</label>
+                    <label class="secenek"><input type="radio" name="yasalEngel" value="var"> Evet, var</label>
+                  </div>
+                  <p class="alan__hata" id="yasalEngel-hata" data-hata hidden></p>
+                </fieldset>
+
+                <div class="alan" data-alan="yasalEngelAciklama" hidden data-aciklama-alani>
+                  <label for="yasalEngelAciklama">Açıklama</label>
+                  <textarea id="yasalEngelAciklama" name="yasalEngelAciklama" rows="2" aria-describedby="yasalEngelAciklama-hata"></textarea>
+                  <p class="alan__hata" id="yasalEngelAciklama-hata" data-hata hidden></p>
+                </div>
+
+                <div class="onaylar">
+                  <div class="alan alan--onay" data-alan="beyan">
+                    <label class="onay">
+                      <input type="checkbox" id="beyan" name="beyan" required>
+                      <span>Yukarıdaki bilgilerin doğru olduğunu beyan ederim. <span class="zorunlu">*</span></span>
+                    </label>
+                    <p class="alan__hata" id="beyan-hata" data-hata hidden></p>
+                  </div>
+
+                  <div class="alan alan--onay" data-alan="iletisimOnayi">
+                    <label class="onay">
+                      <input type="checkbox" id="iletisimOnayi" name="iletisimOnayi" required>
+                      <span>Başvurumun değerlendirilmesi amacıyla bilgilerimin dernek yönetimi tarafından işlenmesini kabul ediyorum. <span class="zorunlu">*</span></span>
+                    </label>
+                    <p class="alan__hata" id="iletisimOnayi-hata" data-hata hidden></p>
+                  </div>
+
+                  <p class="onay-notu">Bu onaylar kâğıt formdaki imza yerine geçmez; imza adımı dernek yönetimince ayrıca yürütülür.</p>
+                </div>
+
+                <div class="alan-satir">
+                  <div class="alan" data-alan="beyanAdSoyad">
+                    <label for="beyanAdSoyad">Ad soyad <span class="zorunlu">*</span></label>
+                    <input type="text" id="beyanAdSoyad" name="beyanAdSoyad" autocomplete="name" required aria-describedby="beyanAdSoyad-hata">
+                    <p class="alan__ipucu">Beyanın altındaki ad soyad alanı.</p>
+                    <p class="alan__hata" id="beyanAdSoyad-hata" data-hata hidden></p>
+                  </div>
+                  <div class="alan">
+                    <label for="basvuruTarihi">Başvuru tarihi</label>
+                    <input type="text" id="basvuruTarihi" name="basvuruTarihi" readonly data-tarih>
+                    <p class="alan__ipucu">Sunucu kaydı sırasında oluşturulur.</p>
+                  </div>
+                </div>
+
+                <noscript>
+                  <p class="form-uyari">Başvuru formunu göndermek için tarayıcınızda JavaScript'i etkinleştirin.</p>
+                </noscript>
+              </section>
+
+              <div class="form-eylemler">
+                <button class="dugme dugme--cizgi dugme--geri" type="button" data-geri-adim hidden>Geri</button>
+                <button class="dugme" type="button" data-ileri-adim>Devam</button>
+                <button class="dugme" type="submit" data-gonder hidden>Başvuruyu gönder</button>
+              </div>
+              <p class="form-alt-not">Gönderilen başvurular dernek yönetimine iletilir ve bir referans numarasıyla kaydedilir.</p>
+            </form>
+
+            <div class="basari" data-basari hidden tabindex="-1">
+              <p class="etiket">Başvuru alındı</p>
+              <h3>Teşekkürler, başvurunuz kaydedildi.</h3>
+              <p>Referans numaranız: <strong data-basari-referans></strong></p>
+              <p data-basari-bildirim></p>
+              <p class="basari__not">Dernek yönetimi başvurunuzu değerlendirecek. Kâğıt formdaki imza adımı ayrıca tamamlanacaktır.</p>
+              <button class="dugme dugme--cizgi" type="button" data-yeni-basvuru>Yeni başvuru</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+  </main>
+
+  <footer class="alt-bilgi">
+    <div class="kap alt-bilgi__ic">
+      <div class="alt-bilgi__marka">
+        <span class="marka__rozet"><img src="/assets/logo-bhd-256.png" alt="" width="56" height="56" loading="lazy"></span>
+        <p>Beşiktaşlı Hukukçular Derneği<br><span>Kuruluş 2019 · Kütük No 06-135-121</span></p>
+      </div>
+      <nav aria-label="Alt menü">
+        <ul>
+          <li><a href="/#hakkimizda">Hakkımızda</a></li>
+          <li><a href="/uyelik">Üyelik</a></li>
+          <li><a href="/#iletisim">İletişim</a></li>
+        </ul>
+      </nav>
+      <p class="alt-bilgi__adres">Gaziosmanpaşa Mah. Arjantin Cad. No: 5/6<br>06700 Çankaya / Ankara</p>
+    </div>
+    <p class="alt-bilgi__telif">© <span data-yil>2026</span> Beşiktaşlı Hukukçular Derneği. Tüm hakları saklıdır. <a class="alt-bilgi__panel" href="/yonetim.html">Yönetim paneli</a></p>
+  </footer>
+</body>
+</html>
