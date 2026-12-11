@@ -127,7 +127,7 @@ npx wrangler deploy
 **Üretim (asıl adres)**
 
 - Adres: https://besiktasli-hukukcular-dernegi-pj10u7.freebuff.site
-- Durum: yayında (production, `published: true`). Son dağıtım 25 Kasım 2026 11:02 UTC, istek `bhd-production-deploy-003` → `succeeded`. Bu sürüm kaldırılmış form açıklamasını ve marka alt sloganını içermez.
+- Durum: yayında (production, `published: true`). Son dağıtım 11 Aralık 2026 10:23 UTC, istek `bhd-production-deploy-slogan-001` → `succeeded`. Bu sürüm kaldırılmış form açıklamasını ve marka alt sloganını içermez; ilk slaytın ana başlığı “Beşiktaşlı Hukukçular Derneği”dir.
 - Bağlı kaynaklar: üretim için ayrı D1 `DB` ve R2 `FILES`; üretim veritabanı boş başlar, şema ilk API isteğinde kurulur.
 - Tanımlı gizli değişkenler (5/25): `INCELEME_ANAHTARI`, `YONETIM_ANAHTARI`, `BILDIRIM_ALICI`, `GONDEREN_ADRES`, `RESEND_API_KEY`. `SITE_URL` tanımlı değildir; e-posta bağlantıları istek adresinden (üretim alan adı) üretilir.
 - E-posta bildirimi çalışır durumda: uçtan uca doğrulandı (`gonderildi`), test kayıtları silindi, veritabanı boş.
@@ -136,7 +136,7 @@ npx wrangler deploy
 **Önizleme**
 
 - Adres: https://besiktasli-hukukcular-dernegi-pj10u7-preview.freebuff.site
-- Durum: yayında (preview). Son dağıtım 25 Kasım 2026 10:51 UTC, istek `b7d41a62-3f28-4c95-8e0d-51a9c2f6b834` → `succeeded`; aynı sürüm canlıda doğrulandı.
+- Durum: yayında (preview). Son dağıtım 11 Aralık 2026 10:23 UTC, istek `bhd-preview-deploy-slogan-001` → `succeeded`; aynı sürüm canlıda doğrulandı.
 - Bağlı kaynaklar: D1 `DB`, R2 `FILES`. Şema ilk API isteğinde otomatik kurulur (idempotent).
 - Tanımlı gizli değişkenler (6/25): `INCELEME_ANAHTARI`, `YONETIM_ANAHTARI`, `SITE_URL`, `BILDIRIM_ALICI`, `GONDEREN_ADRES`, `RESEND_API_KEY`.
 - `GONDEREN_ADRES` üretimle aynı geçici değerdir (`BHD Başvuru <onboarding@resend.dev>`); alan adı doğrulanınca iki ortamda birlikte değiştirilmelidir.
@@ -148,7 +148,7 @@ npx wrangler deploy
 | --- | --- |
 | İletişim bilgileri | `public/index.html` içindeki `#iletisim` bölümü ve alt bilgi |
 | Hakkımızda metni ve yönetim bilgileri | `public/index.html` içindeki `#hakkimizda` bölümü |
-| Ana slider görselleri ve metinleri | `public/assets/img/hero-1..3.jpg` ve `index.html` içindeki `[data-slayt]` blokları |
+| Ana slider görselleri ve metinleri | `index.html` içindeki `[data-slayt]` blokları; 2. ve 3. slayt `hero-2.jpg`, `hero-3.jpg` kullanır, 1. slayt fotoğraf yerine `logo-bhd-512.png` amblemini gösterir (`hero-1.jpg` artık kullanılmıyor) |
 | Logo | `public/assets/logo-bhd.png` (512×512), `logo-bhd-256.png`, `favicon.png` |
 | Üyelik formu alanları ve form adımları | `public/uyelik.html` |
 | KVKK aydınlatma metni | `public/uyelik.html` içindeki “Kişisel veriler” bilgi kutusu (onaylı metin gelince değiştirilecek) |
@@ -231,5 +231,6 @@ Tarayıcıda (Chromium, 1440×900, 768×900 ve 360×780) yapılan kontroller:
 - Gönderen testi: `onboarding@resend.dev` ile doğrudan Resend isteği `200`; `heavie@gmail.com` gönderenle `403` (`The gmail.com domain is not verified`).
 - Uçtan uca başvuru: `201`, `bildirimDurumu: "gonderildi"`, tek deneme, hata yok (`BHD-2026-9NSY4X`).
 - Son sürümün canlı kontrolü (önizleme ve üretim): `/`, `/uyelik`, `/styles.css` `200`; kaldırılan form açıklaması, `marka__alt` sloganı ve “Hukuk · Dayanışma · Camia” satırı `0`; `marka__ad` ve `adim-listesi` yerinde.
+- Ana başlık değişikliği (11 Aralık 2026): her iki ortamda `/` `200`; `<h2 class="vitrin__baslik">Beşiktaşlı Hukukçular Derneği</h2>` var, “ortak sesi” metni `0`.
 
 Test edilmeyenler: bildirim e-postasının gelen kutusunda gözle görülmesi (yalnızca Resend API yanıtı ve kayıttaki `gonderildi` durumu doğrulandı), gerçek cihaz/Safari-Firefox matrisi, ekran okuyucu ile uçtan uca oturum. Görsel slider kırpımları 1440 px'te gözlendi; 360/768 px'te taşma ve ölçüler sayısal olarak doğrulandı, ancak bu iki genişlikte slider'ın görsel kırpımı ekran görüntüsüyle ayrıca incelenmedi.
