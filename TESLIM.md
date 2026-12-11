@@ -150,6 +150,7 @@ npx wrangler deploy
 | Hakkımızda metni ve yönetim bilgileri | `public/index.html` içindeki `#hakkimizda` bölümü |
 | Ana slider görselleri ve metinleri | `index.html` içindeki `[data-slayt]` blokları; 2. ve 3. slayt `hero-2.jpg`, `hero-3.jpg` kullanır, 1. slayt fotoğraf yerine `logo-bhd-512.png` amblemini gösterir (`hero-1.jpg` artık kullanılmıyor) |
 | Logo | `public/assets/logo-bhd.png` (512×512), `logo-bhd-256.png`, `favicon.png` |
+| X akışı (ana sayfa) | `GET /api/x-akisi` → `src/worker.js` içindeki `xAkisi`; `x.com/bhd1903` sayfasından son 6 gönderiyi okur, 15 dakika önbellekler. Kartlar `public/app.js` ve `public/styles.css` içinde (`.x-kart`). |
 | Üyelik formu alanları ve form adımları | `public/uyelik.html` |
 | KVKK aydınlatma metni | `public/uyelik.html` içindeki “Kişisel veriler” bilgi kutusu (onaylı metin gelince değiştirilecek) |
 | Başvuru alıcısı | `BILDIRIM_ALICI` ortam değişkeni |

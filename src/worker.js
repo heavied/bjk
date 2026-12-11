@@ -150,6 +150,10 @@ export default {
         if (request.method !== "POST") return yontemIzinliDegil("POST");
         return await basvuruSil(request, env);
       }
+      if (url.pathname === "/api/x-akisi") {
+        if (request.method !== "GET") return yontemIzinliDegil("GET");
+        return await xAkisi();
+      }
       if (url.pathname.startsWith("/api/")) {
         return jsonCevap({ ok: false, mesaj: "Uç nokta bulunamadı." }, 404);
       }
@@ -1009,4 +1013,84 @@ function trTarih(iso) {
 
 function bekle(ms) {
   return new Promise((coz) => setTimeout(coz, ms));
+}
+
+/* ------------------------------------------------------------------ */
+/* X (Twitter) akışı                                                   */
+/* ------------------------------------------------------------------ */
+
+const X_HESAP = "bhd1903";
+const X_AKIS_SANIYE = 900;
+const X_GONDERI_SAYISI = 6;
+
+async function xAkisi() {
+  const metin = await xAkisVerisi();
+  return new Response(metin, {
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "public, max-age=" + X_AKIS_SANIYE,
+    },
+  });
+}
+
+async function xAkisVerisi() {
+  const bos = { ok: false, hesap: "@" + X_HESAP, gonderiler: [] };
+
+  try {
+    const yanit = await fetch("https://x.com/" + X_HESAP, {
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        accept: "text/html,application/xhtml+xml",
+        "accept-language": "tr-TR,tr;q=0.9,en;q=0.8",
+      },
+    });
+    if (!yanit.ok) throw new Error("x-" + yanit.status);
+
+    const html = await yanit.text();
+    const gonderiler = xGonderileriAyikla(html);
+    if (!gonderiler.length) return JSON.stringify(bos);
+
+    return JSON.stringify({ ok: true, hesap: "@" + X_HESAP, gonderiler });
+  } catch (hata) {
+    console.error("x-akis-hatasi", hata && hata.message ? String(hata.message).slice(0, 120) : "bilinmeyen");
+    return JSON.stringify(bos);
+  }
+}
+
+function xGonderileriAyikla(html) {
+  // Sayfadaki JSON bir metin içinde kaçışlı durur; tırnakları bir kez çöz.
+  const cozulmus = String(html).replace(/\\"/g, '"');
+  const parcalar = cozulmus.split('"tweet_results":{');
+  const liste = [];
+
+  for (let i = 1; i < parcalar.length && liste.length < X_GONDERI_SAYISI; i++) {
+    const parca = parcalar[i];
+    const kimlik = /"rest_id":"(\d{10,25})"/.exec(parca);
+    const metin = /"full_text":"((?:[^"\\]|\\.)*)"/.exec(parca);
+    const zaman = /"created_at_ms":(\d{10,16})/.exec(parca);
+    if (!kimlik || !metin || !zaman) continue;
+
+    const medya = /"media_url_https":"(https:\/\/pbs\.twimg\.com\/media\/[^"]+)"/.exec(parca);
+
+    liste.push({
+      id: kimlik[1],
+      metin: xMetniCoz(metin[1]).slice(0, 600),
+      zaman: Number(zaman[1]),
+      gorsel: medya ? medya[1] : null,
+      baglanti: "https://x.com/" + X_HESAP + "/status/" + kimlik[1],
+    });
+  }
+
+  return liste;
+}
+
+function xMetniCoz(metin) {
+  return metin
+    .replace(/\\n/g, " ")
+    .replace(/\\"/g, '"')
+    .replace(/\\ /g, " ")
+    .replace(/\/\//g, "/")
+    .replace(/\\u([0-9a-fA-F]{4})/g, (tam, kod) => String.fromCharCode(parseInt(kod, 16)))
+    .trim();
 }

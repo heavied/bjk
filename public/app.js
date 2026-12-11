@@ -148,6 +148,113 @@
   }
 
   /* ------------------------------------------------------------------
+     X akışı (derneğin son gönderileri)
+     ------------------------------------------------------------------ */
+
+  var xAkis = $("[data-x-akis]");
+
+  if (xAkis) {
+    var xZaman = function (ms) {
+      var fark = Math.max(0, Date.now() - ms);
+      var dakika = Math.round(fark / 60000);
+      if (dakika < 1) return "az önce";
+      if (dakika < 60) return dakika + " dakika önce";
+      var saat = Math.round(dakika / 60);
+      if (saat < 24) return saat + " saat önce";
+      var gun = Math.round(saat / 24);
+      if (gun < 7) return gun + " gün önce";
+      if (gun < 30) return Math.round(gun / 7) + " hafta önce";
+      var ay = Math.round(gun / 30);
+      if (ay < 12) return ay + " ay önce";
+      return Math.round(ay / 12) + " yıl önce";
+    };
+
+    var xKart = function (gonderi) {
+      var kart = document.createElement("article");
+      kart.className = "x-kart";
+
+      var baglanti = document.createElement("a");
+      baglanti.className = "x-kart__govde";
+      baglanti.href = gonderi.baglanti;
+      baglanti.target = "_blank";
+      baglanti.rel = "noopener";
+
+      if (gonderi.gorsel) {
+        var gorsel = document.createElement("img");
+        gorsel.className = "x-kart__gorsel";
+        gorsel.src = gonderi.gorsel + "?name=small";
+        gorsel.alt = "";
+        gorsel.loading = "lazy";
+        gorsel.decoding = "async";
+        baglanti.appendChild(gorsel);
+      }
+
+      var ust = document.createElement("div");
+      ust.className = "x-kart__ust";
+
+      var avatar = document.createElement("img");
+      avatar.className = "x-kart__avatar";
+      avatar.src = "/assets/logo-bhd-256.png";
+      avatar.alt = "";
+      avatar.width = 36;
+      avatar.height = 36;
+      avatar.loading = "lazy";
+
+      var kimlik = document.createElement("span");
+      kimlik.className = "x-kart__kimlik";
+
+      var ad = document.createElement("span");
+      ad.className = "x-kart__ad";
+      ad.textContent = "Beşiktaşlı Hukukçular Derneği";
+
+      var kullanici = document.createElement("span");
+      kullanici.className = "x-kart__kullanici";
+      kullanici.textContent = "@bhd1903 · " + xZaman(gonderi.zaman);
+
+      kimlik.appendChild(ad);
+      kimlik.appendChild(kullanici);
+
+      var simge = document.createElement("span");
+      simge.className = "x-kart__simge";
+      simge.setAttribute("aria-hidden", "true");
+      simge.innerHTML =
+        '<svg viewBox="0 0 24 24" width="18" height="18" focusable="false" aria-hidden="true"><path fill="currentColor" d="M18.9 2H22l-7 8 8.2 12h-6.4l-5-7.3L5.9 22H2.8l7.5-8.6L2.3 2h6.6l4.5 6.6L18.9 2Zm-1.1 18h1.7L7.3 3.8H5.5L17.8 20Z"/></svg>';
+
+      ust.appendChild(avatar);
+      ust.appendChild(kimlik);
+      ust.appendChild(simge);
+      baglanti.appendChild(ust);
+
+      if (gonderi.metin) {
+        var metin = document.createElement("p");
+        metin.className = "x-kart__metin";
+        metin.textContent = gonderi.metin;
+        baglanti.appendChild(metin);
+      }
+
+      kart.appendChild(baglanti);
+      return kart;
+    };
+
+    fetch("/api/x-akisi", { headers: { accept: "application/json" } })
+      .then(function (yanit) {
+        return yanit.json();
+      })
+      .then(function (veri) {
+        if (!veri || !veri.ok || !veri.gonderiler || !veri.gonderiler.length) return;
+        var parca = document.createDocumentFragment();
+        veri.gonderiler.slice(0, 6).forEach(function (gonderi) {
+          parca.appendChild(xKart(gonderi));
+        });
+        xAkis.textContent = "";
+        xAkis.appendChild(parca);
+      })
+      .catch(function () {
+        /* Akış gelmezse yedek bağlantı görünür kalır. */
+      });
+  }
+
+  /* ------------------------------------------------------------------
      Üyelik formu
      ------------------------------------------------------------------ */
 
