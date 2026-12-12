@@ -6,6 +6,7 @@ import worker from "../src/worker.js";
 
 /* Sahte Apps Script: GET klasör durumunu, POST dosya kaydını taklit eder. */
 let klasorAcik = false;
+let durumKipi = "normal"; // normal | hata | yavas
 const sunucu = http.createServer((istek, yanit) => {
   let govde = "";
   istek.on("data", (parca) => (govde += parca));
@@ -25,6 +26,15 @@ const sunucu = http.createServer((istek, yanit) => {
         return;
       }
       yanit.end(JSON.stringify({ ok: true, kimlik: "test-kimlik", ad: veri.ad }));
+      return;
+    }
+    if (durumKipi === "hata") {
+      yanit.statusCode = 500;
+      yanit.end(JSON.stringify({ ok: false, mesaj: "apps-hata" }));
+      return;
+    }
+    if (durumKipi === "yavas") {
+      setTimeout(() => yanit.end(JSON.stringify({ ok: true, klasorAcik })), 6000).unref();
       return;
     }
     yanit.end(JSON.stringify({ ok: true, klasorAcik }));
@@ -127,6 +137,30 @@ test("klasör açıkken yükleme 409 alır", async () => {
   const govde = await yukleme.json();
   assert.equal(govde.kod, "klasor-acik");
   assert.match(govde.mesaj, /0531 394 14 61/);
+});
+
+test("durum kontrolü 500 alırsa 502 döner", async () => {
+  durumKipi = "hata";
+  try {
+    const yanit = await worker.fetch(istek("/api/uyelik-durumu"), ayarliEnv(), ctx);
+    assert.equal(yanit.status, 502);
+    assert.equal((await yanit.json()).ok, false);
+  } finally {
+    durumKipi = "normal";
+  }
+});
+
+test("durum kontrolü zaman aşımına uğrarsa 502 döner", async () => {
+  durumKipi = "yavas";
+  const baslangic = Date.now();
+  try {
+    const yanit = await worker.fetch(istek("/api/uyelik-durumu"), ayarliEnv(), ctx);
+    const gecen = Date.now() - baslangic;
+    assert.equal(yanit.status, 502);
+    assert.ok(gecen >= 2000 && gecen < 4500, `beklenen 2,5 sn sınırı; geçen ${gecen} ms`);
+  } finally {
+    durumKipi = "normal";
+  }
 });
 
 test("başarılı yükleme dosya adı ve tarihle e-posta gönderir", async () => {
