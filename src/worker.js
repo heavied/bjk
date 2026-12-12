@@ -65,14 +65,20 @@ function yontemIzinliDegil(izinli) {
 const KLASOR_ACIK_MESAJI =
   "Yükleme klasörü bağlantıya açık olduğu için form kaydedilmiyor. Klasör erişimi yalnızca yönetime açık olmalı.";
 
+/** Adres ve anahtar birlikte tanımlıysa ayarları döndürür. */
+function aktarimAyarlari(env) {
+  const adres = String(env.YUKLEME_ADRESI || "").trim();
+  const anahtar = String(env.YUKLEME_ANAHTARI || "").trim();
+  return adres && anahtar ? { adres, anahtar } : null;
+}
+
 /**
  * Yükleme klasörünün paylaşım durumunu Apps Script'ten sorar.
  * Klasör bağlantıya açıksa form hiç gösterilmez.
  */
 async function uyelikDurumu(env) {
-  const aktarim = String(env.YUKLEME_ADRESI || "").trim();
-  const aktarimAnahtari = String(env.YUKLEME_ANAHTARI || "").trim();
-  if (!aktarim || !aktarimAnahtari) {
+  const ayar = aktarimAyarlari(env);
+  if (!ayar) {
     return jsonCevap(
       { ok: false, kod: "kapali", mesaj: "Site üzerinden yükleme henüz açılmadı." },
       503,
@@ -80,9 +86,8 @@ async function uyelikDurumu(env) {
   }
 
   try {
-    const yanit = await fetch(aktarim, {
+    const yanit = await fetch(ayar.adres, {
       headers: { accept: "application/json" },
-      redirect: "follow",
     });
     const veri = await yanit.json().catch(() => null);
     if (!yanit.ok || !veri || veri.ok !== true) throw new Error("apps-" + yanit.status);
@@ -109,9 +114,8 @@ async function uyelikFormuAl(request, env) {
     return jsonCevap({ ok: false, mesaj: "İstek reddedildi." }, 403);
   }
 
-  const aktarim = String(env.YUKLEME_ADRESI || "").trim();
-  const aktarimAnahtari = String(env.YUKLEME_ANAHTARI || "").trim();
-  if (!aktarim || !aktarimAnahtari) {
+  const ayar = aktarimAyarlari(env);
+  if (!ayar) {
     return jsonCevap(
       { ok: false, mesaj: "Site üzerinden yükleme henüz açılmadı. Formu doğrudan derneğin Google Drive klasörüne yükleyebilirsiniz." },
       503,
@@ -140,18 +144,14 @@ async function uyelikFormuAl(request, env) {
   }
 
   const icerik = new Uint8Array(await dosya.arrayBuffer());
-  if (icerik.byteLength === 0 || icerik.byteLength > MAKS_FORM_BAYT) {
-    return jsonCevap({ ok: false, mesaj: "Dosya boş veya 12 MB'tan büyük." }, 413);
-  }
-
   const ad = formDosyaAdi(uzanti);
 
   let yanit;
   try {
-    yanit = await fetch(aktarim, {
+    yanit = await fetch(ayar.adres, {
       method: "POST",
       headers: { "content-type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ anahtar: aktarimAnahtari, ad, veri: base64Kodla(icerik) }),
+      body: JSON.stringify({ anahtar: ayar.anahtar, ad, veri: base64Kodla(icerik) }),
     });
   } catch {
     return jsonCevap({ ok: false, mesaj: "Dosya aktarılamadı. Lütfen tekrar deneyin." }, 502);

@@ -79,9 +79,7 @@
       .then(function (sonuc) {
         if (sonuc.durum === 503) {
           kapaliyiGoster();
-          return;
-        }
-        if (sonuc.veri && sonuc.veri.ok && sonuc.veri.klasorAcik === true) {
+        } else if (sonuc.durum === 200 && sonuc.veri.klasorAcik === true) {
           riskiGoster(sonuc.veri.mesaj);
         }
       })
