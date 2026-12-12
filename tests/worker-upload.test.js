@@ -122,7 +122,9 @@ test("klasör açıkken durum true döner", async () => {
 
   const durum = await worker.fetch(istek("/api/uyelik-durumu"), ayarliEnv(), ctx);
   assert.equal(durum.status, 200);
-  assert.equal((await durum.json()).klasorAcik, true);
+  const govde = await durum.json();
+  assert.equal(govde.klasorAcik, true);
+  assert.match(govde.mesaj, /0531 394 14 61/);
 });
 
 test("klasör açıkken yükleme 409 alır", async () => {

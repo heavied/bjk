@@ -42,14 +42,11 @@
       yuklemeDugmesi.textContent = etiket;
     };
 
-    var KLASOR_ACIK_METNI =
-      "Form şu an kaydedilemiyor. Lütfen daha sonra tekrar deneyin; sorun sürerse 0531 394 14 61 numarasını arayın.";
-
     var riskiGoster = function (metin) {
       yuklemeFormu.hidden = true;
       if (yardimNotu) yardimNotu.hidden = true;
       if (!yuklemeRiski) return;
-      if (yuklemeRiskMetni) yuklemeRiskMetni.textContent = metin || KLASOR_ACIK_METNI;
+      if (yuklemeRiskMetni) yuklemeRiskMetni.textContent = metin || "";
       yuklemeRiski.hidden = false;
     };
 

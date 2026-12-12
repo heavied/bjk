@@ -182,7 +182,7 @@ async function uyelikFormuAl(request, env, ctx) {
     return jsonCevap({ ok: false, mesaj: "Dosya aktarılamadı. Lütfen tekrar deneyin." }, 502);
   }
 
-  if (ctx && ctx.waitUntil) ctx.waitUntil(boardBildir(env, ad));
+  ctx.waitUntil(boardBildir(env, ad));
   return jsonCevap({ ok: true, ad, mesaj: "Formunuz alındı." }, 201);
 }
 
@@ -231,9 +231,9 @@ async function boardBildir(env, ad) {
 }
 
 function formUzantisi(ad) {
-  const parcalar = String(ad || "").split(".");
-  if (parcalar.length < 2) return "";
-  return parcalar.pop().trim().toLowerCase();
+  const metin = String(ad || "");
+  const nokta = metin.lastIndexOf(".");
+  return nokta === -1 ? "" : metin.slice(nokta + 1).trim().toLowerCase();
 }
 
 /** Dosya adına kişi bilgisi yazılmaz; tarih ve rastgele kısa kod kullanılır. */
