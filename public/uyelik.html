@@ -13,135 +13,129 @@
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
-<body>
-  <a class="atlama-baglantisi" href="#icerik">İçeriğe geç</a>
+<body class="kapi">
 
-  <header class="ust-bar" data-ust-bar>
+<a class="atlama-baglantisi" href="#icerik">İçeriğe geç</a>
+
+<header class="ust">
+  <div class="kap ust__ic">
+    <a class="marka" href="/">
+      <img src="/assets/logo-bhd-beyaz.png" alt="" width="692" height="692">
+      <span>Beşiktaşlı Hukukçular Derneği</span>
+    </a>
+    <nav aria-label="Ana menü">
+      <ul class="ust__menu">
+        <li><a href="/#hakkimizda">Hakkımızda</a></li>
+        <li><a href="/uyelik" aria-current="page">Üyelik</a></li>
+        <li><a href="/#iletisim">İletişim</a></li>
+        <li><a class="dugme" href="/">Ana sayfa</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="icerik">
+  <h1 class="gizli">Beşiktaşlı Hukukçular Derneği üyelik başvurusu</h1>
+
+  <section class="bolum bolum--form" id="uyelik" aria-labelledby="uyelik-baslik">
     <div class="kap">
-      <a class="ust-bar__baglanti" href="/">Ana sayfa</a>
-    </div>
-  </header>
-
-  <header class="site-basligi" data-site-basligi>
-    <div class="kap site-basligi__ic">
-      <a class="marka" href="/" aria-label="Beşiktaşlı Hukukçular Derneği, ana sayfa">
-        <span class="marka__rozet"><img src="/assets/logo-bhd-256.png" alt="" width="56" height="56"></span>
-        <span class="marka__metin">
-          <span class="marka__ad">Beşiktaşlı Hukukçular Derneği</span>
-        </span>
-      </a>
-
-      <button class="menu-dugmesi" type="button" aria-expanded="false" aria-controls="ana-menu" data-menu-dugmesi>
-        <span class="menu-dugmesi__cubuk" aria-hidden="true"></span>
-        <span class="menu-dugmesi__cubuk" aria-hidden="true"></span>
-        <span class="menu-dugmesi__cubuk" aria-hidden="true"></span>
-        <span class="gizli">Menüyü aç / kapat</span>
-      </button>
-
-      <nav class="ana-menu" id="ana-menu" aria-label="Ana menü" data-ana-menu>
-        <ul>
-          <li><a href="/#hakkimizda">Hakkımızda</a></li>
-          <li><a href="/uyelik" aria-current="page">Üyelik</a></li>
-          <li><a href="/#iletisim">İletişim</a></li>
-          <li><a class="dugme dugme--kucuk" href="/">Ana sayfa</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
-
-  <main id="icerik">
-    <h1 class="gizli">Beşiktaşlı Hukukçular Derneği üyelik başvurusu</h1>
-
-    <section class="bolum bolum--form" id="uyelik" aria-labelledby="uyelik-baslik">
-      <div class="kap">
-        <div class="bolum__basi">
-          <p class="etiket">Üyelik</p>
-          <h2 id="uyelik-baslik">Üyelik başvurusu</h2>
-          <p class="bolum__aciklama">Başvuru formunu indirin, doldurun ve buradan yükleyin. Yüklenen form derneğin Google Drive klasörüne kaydedilir.</p>
-        </div>
-
-        <div class="basvuru">
-          <section class="form-kart" aria-labelledby="indir-baslik">
-            <div class="form-kart__basi">
-              <p class="form-kart__adim">1. adım</p>
-              <h3 id="indir-baslik">Formu indirin</h3>
-            </div>
-
-            <p>Üyelik başvuru formunu indirin. Form, UYAP Editör (UDF) dosyasıdır; bilgisayarınızda UYAP Editör ile açıp doldurabilirsiniz.</p>
-
-            <p class="basvuru__eylem">
-              <a class="dugme" href="https://drive.google.com/uc?export=download&amp;id=1JFKRL15qXffGkte55xG3NtY8Zn_0Cb7Y" download="UYELIK-BASVURU-FORMU.udf">Üyelik formunu indir</a>
-            </p>
-
-            <p class="kucuk-not">İndirme başlamazsa <a href="https://drive.google.com/file/d/1JFKRL15qXffGkte55xG3NtY8Zn_0Cb7Y/view" target="_blank" rel="noopener">dosyayı Google Drive'da açın</a>.</p>
-
-            <div class="bilgi-kutusu">
-              <h3>Formu doldurma</h3>
-              <p>Formu bilgisayarınızda doldurun ve kaydedin. Islak imza gerekiyorsa ıslak imza atıp taratın, PDF olarak yükleyin.</p>
-            </div>
-          </section>
-
-          <section class="form-kart" aria-labelledby="yukle-baslik">
-            <div class="form-kart__basi">
-              <p class="form-kart__adim">2. adım</p>
-              <h3 id="yukle-baslik">Formu yükleyin</h3>
-            </div>
-
-            <p>Doldurduğunuz formu seçin. Dosya doğrudan derneğin Google Drive klasörüne kaydedilir.</p>
-
-            <form class="yukleme" data-yukleme novalidate>
-              <div class="alan" data-alan="dosya">
-                <label for="uyelikDosya">Form dosyası <span class="zorunlu">*</span></label>
-                <input type="file" id="uyelikDosya" name="dosya" accept=".udf,.pdf,.doc,.docx" required aria-describedby="uyelikDosya-ipucu">
-                <p class="alan__ipucu" id="uyelikDosya-ipucu">UDF, PDF veya Word dosyası; en fazla 12 MB.</p>
-              </div>
-
-              <div class="form-uyari" role="alert" data-yukleme-uyari hidden></div>
-
-              <button class="dugme" type="submit" data-yukle-gonder>Formu yükle</button>
-            </form>
-
-            <div class="basari" data-yukleme-basari hidden tabindex="-1">
-              <p class="etiket">Form alındı</p>
-              <h3>Teşekkürler, formunuz ulaştı.</h3>
-              <p data-yukleme-ozet></p>
-              <button class="dugme dugme--cizgi" type="button" data-yukle-yeni>Yeni form yükle</button>
-            </div>
-
-            <p class="kucuk-not">Yükleme çalışmazsa <a href="https://drive.google.com/drive/folders/18zUpG3axc68NBg-Sdf4bX6hbCLhJ8pK6" target="_blank" rel="noopener">dosyayı Google Drive klasörüne</a> yükleyebilirsiniz.</p>
-
-            <noscript>
-              <p class="form-uyari">Form yüklemek için tarayıcınızda JavaScript'i etkinleştirin.</p>
-            </noscript>
-          </section>
-        </div>
-
-        <div class="bilgi-kutusu">
-          <h3>Kişisel veriler</h3>
-          <p>Yüklediğiniz form yalnızca üyelik değerlendirmesi için dernek yönetiminin Google Drive klasörüne kaydedilir. Form bilgileri e-posta ile gönderilmez.</p>
-          <p class="kucuk-not">Aydınlatma metni: derneğin onaylı metni henüz iletilmediği için bu alanda yer almıyor. Metin iletildiğinde bu sayfada yayımlanacak.</p>
-        </div>
+      <div class="bolum__basi">
+        <p class="etiket">Üyelik</p>
+        <h2 id="uyelik-baslik">Üyelik başvurusu</h2>
+        <p>Başvuru formunu indirin, doldurun ve buradan yükleyin.</p>
       </div>
-    </section>
 
+      <div class="basvuru">
+        <section class="form-kart" aria-labelledby="indir-baslik">
+          <div class="form-kart__basi">
+            <p class="form-kart__adim">1. adım</p>
+            <h3 id="indir-baslik">Formu indirin</h3>
+          </div>
 
-  </main>
+          <p>Üyelik başvuru formunu indirin. Form, UYAP Editör (UDF) dosyasıdır; bilgisayarınızda UYAP Editör ile açıp doldurabilirsiniz.</p>
 
-  <footer class="alt-bilgi">
-    <div class="kap alt-bilgi__ic">
-      <div class="alt-bilgi__marka">
-        <span class="marka__rozet"><img src="/assets/logo-bhd-256.png" alt="" width="56" height="56" loading="lazy"></span>
-        <p>Beşiktaşlı Hukukçular Derneği</p>
+          <p class="basvuru__eylem">
+            <a class="dugme" href="https://drive.google.com/uc?export=download&amp;id=1JFKRL15qXffGkte55xG3NtY8Zn_0Cb7Y" download="UYELIK-BASVURU-FORMU.udf">Üyelik formunu indir</a>
+          </p>
+
+          <p class="kucuk-not">İndirme başlamazsa <a href="https://drive.google.com/file/d/1JFKRL15qXffGkte55xG3NtY8Zn_0Cb7Y/view" target="_blank" rel="noopener">dosyayı Google Drive'da açın</a>.</p>
+
+          <div class="bilgi-kutusu">
+            <h3>Formu doldurma</h3>
+            <p>Formu bilgisayarınızda doldurun ve kaydedin. Islak imza gerekiyorsa ıslak imza atıp taratın, PDF olarak yükleyin.</p>
+          </div>
+        </section>
+
+        <section class="form-kart" aria-labelledby="yukle-baslik">
+          <div class="form-kart__basi">
+            <p class="form-kart__adim">2. adım</p>
+            <h3 id="yukle-baslik">Formu yükleyin</h3>
+          </div>
+
+          <p>Doldurduğunuz formu seçin ve yükleyin.</p>
+
+          <form class="yukleme" data-yukleme novalidate>
+            <div class="alan" data-alan="dosya">
+              <label for="uyelikDosya">Form dosyası <span class="zorunlu">*</span></label>
+              <input type="file" id="uyelikDosya" name="dosya" accept=".udf,.pdf,.doc,.docx" required aria-describedby="uyelikDosya-ipucu">
+              <p class="alan__ipucu" id="uyelikDosya-ipucu">UDF, PDF veya Word dosyası; en fazla 12 MB.</p>
+            </div>
+
+            <div class="form-uyari" role="alert" data-yukleme-uyari hidden></div>
+
+            <button class="dugme" type="submit" data-yukle-gonder>Formu yükle</button>
+          </form>
+
+          <div class="bilgi-kutusu yukleme-kapali" data-yukleme-kapali hidden tabindex="-1">
+            <h3>Site üzerinden yükleme henüz açılmadı</h3>
+            <p>Formu doğrudan derneğin Google Drive klasörüne yükleyebilirsiniz.</p>
+            <p><a class="dugme" href="https://drive.google.com/drive/folders/18zUpG3axc68NBg-Sdf4bX6hbCLhJ8pK6" target="_blank" rel="noopener">Dosyayı Drive klasörüne yükle</a></p>
+          </div>
+
+          <div class="bilgi-kutusu yukleme-risk" data-yukleme-risk hidden tabindex="-1">
+            <h3>Form şu an kaydedilemiyor</h3>
+            <p data-yukleme-risk-metin></p>
+          </div>
+
+          <div class="basari" data-yukleme-basari hidden tabindex="-1">
+            <p class="etiket">Form alındı</p>
+            <h3>Teşekkürler, formunuz ulaştı.</h3>
+            <p data-yukleme-ozet></p>
+            <button class="dugme dugme--cizgi" type="button" data-yukle-yeni>Yeni form yükle</button>
+          </div>
+
+          <p class="kucuk-not">Yükleme çalışmazsa <a href="https://drive.google.com/drive/folders/18zUpG3axc68NBg-Sdf4bX6hbCLhJ8pK6" target="_blank" rel="noopener">dosyayı Google Drive klasörüne</a> yükleyebilirsiniz.</p>
+
+          <noscript>
+            <p class="form-uyari">Form yüklemek için tarayıcınızda JavaScript'i etkinleştirin.</p>
+          </noscript>
+        </section>
       </div>
-      <nav aria-label="Alt menü">
-        <ul>
+
+      <div class="bilgi-kutusu">
+        <h3>Kişisel veriler</h3>
+        <p>Yüklediğiniz form yalnızca üyelik değerlendirmesi için kullanılır. Form bilgileri e-posta ile gönderilmez.</p>
+        <p class="kucuk-not">Aydınlatma metni: derneğin onaylı metni henüz iletilmediği için bu alanda yer almıyor. Metin iletildiğinde bu sayfada yayımlanacak.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="alt">
+  <div class="kap">
+    <div class="alt__ic">
+      <div>
+        <strong>Beşiktaşlı Hukukçular Derneği</strong>
+        <ul class="alt__menu">
           <li><a href="/#hakkimizda">Hakkımızda</a></li>
           <li><a href="/uyelik">Üyelik</a></li>
           <li><a href="/#iletisim">İletişim</a></li>
         </ul>
-      </nav>
+      </div>
     </div>
-    <p class="alt-bilgi__telif">© <span data-yil>2026</span> Beşiktaşlı Hukukçular Derneği. Tüm hakları saklıdır.</p>
-  </footer>
+    <p class="telif">© <span data-yil>2026</span> Beşiktaşlı Hukukçular Derneği. Tüm hakları saklıdır.</p>
+  </div>
+</footer>
+
 </body>
 </html>

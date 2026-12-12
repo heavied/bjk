@@ -7,3 +7,6 @@ node_modules/
 .cloud-attachments/
 .DS_Store
 *.log
+
+# Yerel ekran görüntüleri (kıyaslama çalışması)
+karsilastirma/
