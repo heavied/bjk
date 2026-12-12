@@ -274,6 +274,7 @@ test("e-posta hatası günlüğe yazılır ve yüklemeyi etkilemez", async () =>
     assert.ok(kayitlar.some((parcalar) => parcalar[0] === "bildirim-hatasi"));
     assert.equal(yedekBildirim.bildirim, "resend-hatasi");
     assert.equal(yedekBildirim.ad, ad);
+    assert.deepEqual(yedekBildirim.alicilar, ["yonetim@example.com"]);
   } finally {
     console.error = gercekHata;
     yaka.geri();

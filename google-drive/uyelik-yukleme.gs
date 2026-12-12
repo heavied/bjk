@@ -91,7 +91,7 @@ function doPost(olay) {
     if (govde.bildirim === "resend-hatasi") {
       var hataAd = String(govde.ad || "bilinmeyen").slice(0, 120);
       MailApp.sendEmail({
-        to: bildirimAlicilari_().join(","),
+        to: bildirimAlicilari_(govde.alicilar).join(","),
         subject: "UYARI: yönetim e-postası gönderilemedi",
         body:
           "Resend bildirimi gönderilemedi.\n\nDosya: " +
@@ -131,15 +131,17 @@ function doPost(olay) {
   }
 }
 
-function bildirimAlicilari_() {
-  var liste = String(BILDIRIM_ALICILARI || "")
-    .split(",")
+function bildirimAlicilari_(gelen) {
+  var kaynak = gelen && gelen.length ? gelen : BILDIRIM_ALICILARI;
+  var ham = Array.isArray(kaynak) ? kaynak : String(kaynak || "").split(",");
+  var liste = ham
     .map(function (adres) {
-      return adres.trim();
+      return String(adres || "").trim();
     })
     .filter(function (adres) {
-      return adres;
-    });
+      return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(adres);
+    })
+    .slice(0, 10);
   if (!liste.length) liste.push(Session.getEffectiveUser().getEmail());
   return liste;
 }
