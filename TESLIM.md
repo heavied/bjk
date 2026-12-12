@@ -10,7 +10,7 @@ Kurumsal ana sayfa ve ayrı üyelik sayfası. Siyah–beyaz–kırmızı tasarı
 | Üyelik sayfası | `public/uyelik.html` — `/uyelik`: formu indirme ve Google Drive'a yükleme |
 | Tarayıcı betiği | `public/app.js` — yıl ve form yükleme |
 | Google Drive aktarım betiği | `google-drive/uyelik-yukleme.gs` (Apps Script; dosyayı Drive klasörüne yazar) |
-| Sunucu API'si (Cloudflare Worker) | `src/worker.js` — `POST /api/uyelik-formu` |
+| Sunucu API'si (Cloudflare Worker) | `src/worker.js` — `GET /api/uyelik-durumu`, `POST /api/uyelik-formu` |
 | Logo ve görseller | `public/assets/logo-bhd.png`, `public/assets/logo-bhd-256.png`, `public/assets/logo-bhd-beyaz.png`, `public/assets/favicon.png`, `public/assets/img/` |
 | Yerel/üretim yapılandırması | `wrangler.jsonc`, `deploy.json` |
 | Örnek ortam ayarları | `.dev.vars.example` |
@@ -90,6 +90,7 @@ npx wrangler deploy
 | X hesabı | `x.com/bhd1903` — ana sayfadaki İletişim bölümünde bağlantı olarak yer alır. |
 | Üyelik formu bağlantıları | `public/uyelik.html` (indirme dosya kimliği `1JFKRL15qXffGkte55xG3NtY8Zn_0Cb7Y`) |
 | KVKK aydınlatma metni | `public/uyelik.html` içindeki “Kişisel veriler” bilgi kutusu (onaylı metin gelince değiştirilecek) |
+| Hakkımızda hizası | 900 px altında `.kapi .metin` ve `.kapi .hakkimizda-gorsel` en fazla `35rem`. 768 px ölçümü: ikisi de sol 38 px, 560 px genişlik. |
 
 ## 6. Üyelik formu: indir ve yükle (Google Drive)
 
@@ -99,7 +100,8 @@ npx wrangler deploy
 - Kabul edilen türler: `udf`, `pdf`, `doc`, `docx`; en fazla 12 MB. İstemci ve sunucu aynı sınırları uygular.
 - Sunucu dosya adını kendisi üretir: `uyelik-YYYY-AA-GG-HHMM-xxx.<uzantı>`. Başvuru sahibinin adı dosya adına yazılmaz.
 - Başarı durumunda form gizlenir; “Form alındı” paneli dosya adı ve tarihle görünür. Hata durumunda Türkçe mesaj gösterilir.
-- `YUKLEME_ADRESI` ve `YUKLEME_ANAHTARI` tanımlı değilken `/api/uyelik-formu` 503 döner. Sayfa formu gizler ve “Site üzerinden yükleme henüz açılmadı” kutusunu, doğrudan Drive klasörüne yükleme düğmesiyle öne çıkarır.
+- Sayfa açılırken `/api/uyelik-durumu` sorulur. Klasör bağlantıya açıksa form hiç gösterilmez; kırmızı uyarı çıkar ve doğrudan klasör bağlantısı gizlenir. Böylece kullanıcı boşuna form doldurmaz.
+- `YUKLEME_ADRESI` ve `YUKLEME_ANAHTARI` tanımlı değilken `/api/uyelik-durumu` ve `/api/uyelik-formu` 503 döner; sayfa açılışta “yükleme açılmadı” kutusunu gösterir. Sayfa formu gizler ve “Site üzerinden yükleme henüz açılmadı” kutusunu, doğrudan Drive klasörüne yükleme düğmesiyle öne çıkarır.
 - Farklı kaynaktan gelen istek 403 ile reddedilir.
 
 ### Google Drive aktarımının kurulumu
@@ -113,10 +115,10 @@ npx wrangler deploy
 
 Notlar:
 
-- Betik, klasörün paylaşımını her yüklemede kontrol eder. Klasör "Bağlantıya sahip olan herkes" veya "Herkes" erişimindeyse dosya kaydedilmez; yanıt `klasor-acik` koduyla döner ve sayfa kırmızı uyarı kutusu gösterir. Klasör yalnızca yönetim hesaplarına açıksa uyarı çıkmaz.
+- Betik, klasörün paylaşımını her yüklemede kontrol eder. Klasör "Bağlantıya sahip olan herkes" veya "Herkes" erişimindeyse dosya kaydedilmez; yanıt `klasor-acik` koduyla döner; sayfa kırmızı uyarı kutusunu gösterir ve doğrudan Drive klasörü bağlantısını gizler. Klasör yalnızca yönetim hesaplarına açıksa uyarı çıkmaz.
 - Yüklenen dosyalar `KLASOR_ID` klasörüne yazılır: https://drive.google.com/drive/folders/18zUpG3axc68NBg-Sdf4bX6hbCLhJ8pK6 . `KLASOR_ID` boş bırakılırsa betik `KLASOR_ADI` adlı klasörü kullanır; yoksa oluşturur.
 - Klasörün erişimi daraltılmalı ve yalnızca yönetime açık olmalıdır. Bağlantıya açık klasörde betik yüklemeyi reddeder; form kişisel veri taşır.
-- Üyelik sayfasında yükleme çalışmazsa aynı klasöre doğrudan yükleme bağlantısı görünür.
+- Üyelik sayfasında yükleme çalışmazsa aynı klasöre doğrudan yükleme bağlantısı görünür. Klasör bağlantıya açık olduğu için kayıt reddedildiyse bu bağlantı gizlenir.
 - Dosyalar derneğin kendi Drive hesabında kalır; site dosyayı saklamaz.
 - Apps Script adresini ve anahtarı sohbete veya depoya yazmayın; yalnızca ortam değişkenlerinde tutun.
 
@@ -150,5 +152,12 @@ Yeni akışa geçilince eski çok adımlı form makinesi kaldırıldı:
 - Farklı kaynaktan gelen yükleme isteği `403` döndü.
 - Drive betiği sahte Drive ile denendi: dosya `KLASOR_ID` klasörüne yazıldı, yeni klasör oluşturulmadı.
 - Eski uçlar kaldırıldıktan sonra `/api/basvuru` ve `/api/yonetim/*` `404` döndü.
+- Sayfa açılış kontrolü: klasör kapalıyken form görünür; klasör açıkken uyarı görünür, form ve klasör bağlantısı gizlenir. 360 ve 768 px'te taşma yok.
 
 Test edilmeyenler: gerçek cihaz/Safari-Firefox matrisi, ekran okuyucu ile uçtan uca oturum.
+
+## 10. Sürüm geçmişi (bu notun yazıldığı sıradaki son commit'ler)
+
+- `4e80746` — Üyelik sayfası kapı düzenine geçti; ana sayfa metinleri, amblem ve iletişim bilgileri güncellendi; TESLIM.md kodla eşlendi.
+- `7e2a16c` — Eski çok adımlı form makinesi kaldırıldı; yönetim paneli, inceleme sayfaları, migrations ve test betiği silindi.
+- `58e0f7a` — Hakkımızda bölümünde metin ve değer listesi 900 px altında aynı ölçüye alındı.

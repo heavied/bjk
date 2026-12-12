@@ -24,6 +24,7 @@
     var yuklemeKapali = $("[data-yukleme-kapali]");
     var yuklemeRiski = $("[data-yukleme-risk]");
     var yuklemeRiskMetni = $("[data-yukleme-risk-metin]");
+    var driveNotu = $("[data-drive-notu]");
     var IZINLI_UZANTILAR = ["udf", "pdf", "doc", "docx"];
     var MAKS_FORM_BAYT = 12 * 1024 * 1024;
     var yukleniyor = false;
@@ -40,6 +41,53 @@
       yuklemeDugmesi.disabled = mesgul;
       yuklemeDugmesi.textContent = etiket;
     };
+
+    var KLASOR_ACIK_METNI =
+      "Yükleme klasörü bağlantıya açık olduğu için form kaydedilmiyor. Klasör erişimi yalnızca yönetime açık olmalı.";
+
+    var riskiGoster = function (metin) {
+      yuklemeFormu.hidden = true;
+      if (driveNotu) driveNotu.hidden = true;
+      if (!yuklemeRiski) return;
+      if (yuklemeRiskMetni) yuklemeRiskMetni.textContent = metin || KLASOR_ACIK_METNI;
+      yuklemeRiski.hidden = false;
+    };
+
+    var kapaliyiGoster = function () {
+      yuklemeFormu.hidden = true;
+      if (yuklemeKapali) yuklemeKapali.hidden = false;
+    };
+
+    var kutuyaGit = function (kutu) {
+      if (!kutu) return;
+      kutu.focus({ preventScroll: true });
+      kutu.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    // Sayfa açılırken klasörün paylaşım durumunu sor; açıksa formu hiç gösterme.
+    fetch("/api/uyelik-durumu", { headers: { accept: "application/json" } })
+      .then(function (yanit) {
+        return yanit
+          .json()
+          .catch(function () {
+            return {};
+          })
+          .then(function (veri) {
+            return { durum: yanit.status, veri: veri };
+          });
+      })
+      .then(function (sonuc) {
+        if (sonuc.durum === 503) {
+          kapaliyiGoster();
+          return;
+        }
+        if (sonuc.veri && sonuc.veri.ok && sonuc.veri.klasorAcik === true) {
+          riskiGoster(sonuc.veri.mesaj);
+        }
+      })
+      .catch(function () {
+        /* Durum alınamazsa form görünür kalır; gönderimdeki 409 kontrolü yine korur. */
+      });
 
     yuklemeFormu.addEventListener("submit", function (olay) {
       olay.preventDefault();
@@ -100,23 +148,14 @@
           }
           if (govde && govde.kod === "klasor-acik") {
             yuklemeUyar("");
-            yuklemeFormu.hidden = true;
-            if (yuklemeRiski) {
-              if (yuklemeRiskMetni) yuklemeRiskMetni.textContent = govde.mesaj || "";
-              yuklemeRiski.hidden = false;
-              yuklemeRiski.focus({ preventScroll: true });
-              yuklemeRiski.scrollIntoView({ behavior: "smooth", block: "center" });
-            }
+            riskiGoster(govde.mesaj);
+            kutuyaGit(yuklemeRiski);
             return;
           }
           if (sonuc.durum === 503) {
             yuklemeUyar("");
-            yuklemeFormu.hidden = true;
-            if (yuklemeKapali) {
-              yuklemeKapali.hidden = false;
-              yuklemeKapali.focus({ preventScroll: true });
-              yuklemeKapali.scrollIntoView({ behavior: "smooth", block: "center" });
-            }
+            kapaliyiGoster();
+            kutuyaGit(yuklemeKapali);
             return;
           }
           yuklemeUyar((govde && govde.mesaj) || "Form yüklenemedi. Lütfen tekrar deneyin.");
@@ -134,6 +173,7 @@
         if (yuklemeSonucu) yuklemeSonucu.hidden = true;
         if (yuklemeKapali) yuklemeKapali.hidden = true;
         if (yuklemeRiski) yuklemeRiski.hidden = true;
+        if (driveNotu) driveNotu.hidden = false;
         yuklemeFormu.hidden = false;
         yuklemeDugmeDurumu(false, "Formu yükle");
         if (yuklemeGirdisi) yuklemeGirdisi.focus();

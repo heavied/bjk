@@ -2,7 +2,7 @@
  * Beşiktaşlı Hukukçular Derneği — site API'si
  *
  * Cloudflare Workers (fetch). Statik dosyalar ASSETS binding'i üzerinden sunulur.
- * Uç: POST /api/uyelik-formu.
+ * Uçlar: GET /api/uyelik-durumu, POST /api/uyelik-formu.
  */
 
 const JSON_BASLIKLARI = {
@@ -16,6 +16,10 @@ export default {
     const url = new URL(request.url);
 
     try {
+      if (url.pathname === "/api/uyelik-durumu") {
+        if (request.method !== "GET") return yontemIzinliDegil("GET");
+        return await uyelikDurumu(env);
+      }
       if (url.pathname === "/api/uyelik-formu") {
         if (request.method !== "POST") return yontemIzinliDegil("POST");
         return await uyelikFormuAl(request, env);
@@ -55,6 +59,38 @@ function yontemIzinliDegil(izinli) {
     status: 405,
     headers: { ...JSON_BASLIKLARI, allow: izinli },
   });
+}
+
+
+const KLASOR_ACIK_MESAJI =
+  "Yükleme klasörü bağlantıya açık olduğu için form kaydedilmiyor. Klasör erişimi yalnızca yönetime açık olmalı.";
+
+/**
+ * Yükleme klasörünün paylaşım durumunu Apps Script'ten sorar.
+ * Klasör bağlantıya açıksa form hiç gösterilmez.
+ */
+async function uyelikDurumu(env) {
+  const aktarim = String(env.YUKLEME_ADRESI || "").trim();
+  const aktarimAnahtari = String(env.YUKLEME_ANAHTARI || "").trim();
+  if (!aktarim || !aktarimAnahtari) {
+    return jsonCevap(
+      { ok: false, kod: "kapali", mesaj: "Site üzerinden yükleme henüz açılmadı." },
+      503,
+    );
+  }
+
+  try {
+    const yanit = await fetch(aktarim, {
+      headers: { accept: "application/json" },
+      redirect: "follow",
+    });
+    const veri = await yanit.json().catch(() => null);
+    if (!yanit.ok || !veri || veri.ok !== true) throw new Error("apps-" + yanit.status);
+    return jsonCevap({ ok: true, klasorAcik: veri.klasorAcik === true, mesaj: KLASOR_ACIK_MESAJI }, 200);
+  } catch (hata) {
+    console.error("durum-hatasi", hata && hata.message ? String(hata.message).slice(0, 120) : "bilinmeyen");
+    return jsonCevap({ ok: false, mesaj: "Yükleme durumu sorgulanamadı." }, 502);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -128,9 +164,7 @@ async function uyelikFormuAl(request, env) {
       {
         ok: false,
         kod: "klasor-acik",
-        mesaj:
-          sonuc.mesaj ||
-          "Yükleme klasörü bağlantıya açık olduğu için form kaydedilmedi. Klasör erişimi yalnızca yönetime açık olmalı.",
+        mesaj: sonuc.mesaj || KLASOR_ACIK_MESAJI,
       },
       409,
     );
