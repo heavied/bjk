@@ -56,6 +56,24 @@ const pdfFormu = (bayt = 8) => {
   return form;
 };
 
+/** Resend çağrısını yakalar; gerçek ağa çıkmaz. */
+const mailYakala = (yanitla) => {
+  const gercekFetch = globalThis.fetch;
+  const cagrilar = [];
+  globalThis.fetch = async (adres, secenekler) => {
+    if (String(adres).includes("api.resend.com")) {
+      cagrilar.push({ adres: String(adres), secenekler });
+      if (yanitla) return yanitla();
+      return new Response(JSON.stringify({ id: "test-mail" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    return gercekFetch(adres, secenekler);
+  };
+  return { cagrilar, geri() { globalThis.fetch = gercekFetch; } };
+};
+
 test("ayarlar yokken 503 döner", async () => {
   const env = { ASSETS };
 
@@ -109,6 +127,109 @@ test("klasör açıkken yükleme 409 alır", async () => {
   const govde = await yukleme.json();
   assert.equal(govde.kod, "klasor-acik");
   assert.match(govde.mesaj, /0531 394 14 61/);
+});
+
+test("başarılı yükleme dosya adı ve tarihle e-posta gönderir", async () => {
+  klasorAcik = false;
+  const bekleyen = [];
+  const yerelCtx = { waitUntil(gorev) { bekleyen.push(gorev); } };
+  const env = {
+    ...ayarliEnv(),
+    RESEND_API_KEY: "re_test_fake",
+    BILDIRIM_ALICI: "yonetim@example.com, ikinci@example.com",
+    GONDEREN_ADRES: "bildirim@example.com",
+  };
+  const yaka = mailYakala();
+
+  try {
+    const yukleme = await worker.fetch(
+      istek("/api/uyelik-formu", { method: "POST", body: pdfFormu() }),
+      env,
+      yerelCtx,
+    );
+    assert.equal(yukleme.status, 201);
+    const { ad } = await yukleme.json();
+    assert.match(ad, /^uyelik-\d{4}-\d{2}-\d{2}-\d{4}-[a-z0-9]{3}\.pdf$/);
+
+    assert.equal(bekleyen.length, 1);
+    await Promise.all(bekleyen);
+
+    assert.equal(yaka.cagrilar.length, 1);
+    const [cagri] = yaka.cagrilar;
+    assert.equal(cagri.adres, "https://api.resend.com/emails");
+    assert.equal(cagri.secenekler.method, "POST");
+    assert.equal(cagri.secenekler.headers.authorization, "Bearer re_test_fake");
+
+    const govde = JSON.parse(cagri.secenekler.body);
+    assert.equal(govde.from, "bildirim@example.com");
+    assert.deepEqual(govde.to, ["yonetim@example.com", "ikinci@example.com"]);
+    assert.equal(govde.subject, `Yeni üyelik formu — ${ad}`);
+    assert.ok(govde.text.includes(`Dosya: ${ad}`));
+
+    const beklenenTarih = new Date().toLocaleString("tr-TR", {
+      timeZone: "Europe/Istanbul",
+      dateStyle: "long",
+      timeStyle: "short",
+    });
+    assert.ok(govde.text.includes(`Tarih: ${beklenenTarih}`));
+  } finally {
+    yaka.geri();
+  }
+});
+
+test("Resend ayarları yoksa e-posta denenmez", async () => {
+  klasorAcik = false;
+  const bekleyen = [];
+  const yerelCtx = { waitUntil(gorev) { bekleyen.push(gorev); } };
+  const yaka = mailYakala();
+
+  try {
+    const yukleme = await worker.fetch(
+      istek("/api/uyelik-formu", { method: "POST", body: pdfFormu() }),
+      ayarliEnv(),
+      yerelCtx,
+    );
+    assert.equal(yukleme.status, 201);
+    assert.equal(bekleyen.length, 1);
+    await Promise.all(bekleyen);
+    assert.equal(yaka.cagrilar.length, 0);
+  } finally {
+    yaka.geri();
+  }
+});
+
+test("e-posta hatası günlüğe yazılır ve yüklemeyi etkilemez", async () => {
+  klasorAcik = false;
+  const bekleyen = [];
+  const yerelCtx = { waitUntil(gorev) { bekleyen.push(gorev); } };
+  const env = {
+    ...ayarliEnv(),
+    RESEND_API_KEY: "re_test_fake",
+    BILDIRIM_ALICI: "yonetim@example.com",
+    GONDEREN_ADRES: "bildirim@example.com",
+  };
+  const yaka = mailYakala(() => {
+    throw new Error("ag-yok");
+  });
+  const gercekHata = console.error;
+  const kayitlar = [];
+  console.error = (...parcalar) => kayitlar.push(parcalar);
+
+  try {
+    const yukleme = await worker.fetch(
+      istek("/api/uyelik-formu", { method: "POST", body: pdfFormu() }),
+      env,
+      yerelCtx,
+    );
+    assert.equal(yukleme.status, 201);
+    assert.equal(bekleyen.length, 1);
+    await Promise.allSettled(bekleyen);
+    assert.equal(yaka.cagrilar.length, 1);
+    assert.ok(kayitlar.some((parcalar) => parcalar[0] === "bildirim-hatasi"));
+  } finally {
+    console.error = gercekHata;
+    yaka.geri();
+  }
 });
 
 test("12 MB üstü dosya 413 alır", async () => {
