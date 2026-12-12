@@ -1542,6 +1542,11 @@ body.kapi {
 .kapi .ic-izgara {
   grid-template-columns: minmax(0, 1fr);
 }
+/* Tek sütunda metin ve değer listesi aynı ölçüde kalsın; çizgiler hizalansın. */
+.kapi .metin,
+.kapi .degerler {
+  max-width: 35rem;
+}
 .kapi .cagri__ic {
   grid-template-columns: minmax(0, 1fr); justify-items: start;
 }.kapi .alt__ic {
