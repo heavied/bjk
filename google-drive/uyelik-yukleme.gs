@@ -20,6 +20,10 @@
  *     bu klasöre düzenleme yetkisi olmalıdır; yoksa yükleme hata verir.
  *     KLASOR_ID boş bırakılırsa betik KLASOR_ADI adlı klasörü kullanır,
  *     yoksa oluşturur.
+ *  8. Saatte bir çalışan bekçi için BILDIRIM_ALICILARI değerini girin
+ *     (boşsa betiği çalıştıran hesabın adresine gider) ve kurWatchdog
+ *     işlevini bir kez çalıştırın. Bekçi, yeni dosyaları Google'ın posta
+ *     servisiyle bildirir; Resend'den bağımsızdır.
  */
 
 var ANAHTAR = "BURAYA-EN-AZ-32-KARAKTERLIK-RASTGELE-ANAHTAR";
@@ -29,6 +33,10 @@ var ANAHTAR = "BURAYA-EN-AZ-32-KARAKTERLIK-RASTGELE-ANAHTAR";
 var KLASOR_ID = "18zUpG3axc68NBg-Sdf4bX6hbCLhJ8pK6";
 var KLASOR_ADI = "BHD Üyelik Formları";
 var MAKS_BAYT = 12 * 1024 * 1024;
+
+// Bekçi e-postası. Virgülle birden çok adres yazılabilir; boşsa betiği
+// çalıştıran hesabın adresi kullanılır.
+var BILDIRIM_ALICILARI = "";
 
 // Formlar kişisel veri taşır. Bu erişimlerde klasör bağlantıya/İnternete açıktır.
 var ERISIM_ACIK = [DriveApp.Access.ANYONE, DriveApp.Access.ANYONE_WITH_LINK];
@@ -106,4 +114,67 @@ function doPost(olay) {
   } catch (hata) {
     return cevap_({ ok: false, mesaj: String(hata).slice(0, 200) });
   }
+}
+
+function bildirimAlicilari_() {
+  var liste = String(BILDIRIM_ALICILARI || "")
+    .split(",")
+    .map(function (adres) {
+      return adres.trim();
+    })
+    .filter(function (adres) {
+      return adres;
+    });
+  if (!liste.length) liste.push(Session.getEffectiveUser().getEmail());
+  return liste;
+}
+
+/**
+ * Son taramadan sonra klasöre eklenen dosyaları tek e-postada bildirir.
+ * Google'ın posta servisini kullanır; Resend ve Worker devrede olmasa da çalışır.
+ */
+function kontrolEt() {
+  var ozellikler = PropertiesService.getScriptProperties();
+  var simdi = Date.now();
+  var son = Number(ozellikler.getProperty("sonKontrol"));
+  if (!son || son > simdi) son = simdi - 60 * 60 * 1000;
+
+  var dosyalar = [];
+  var gezen = klasorGetir_().getFiles();
+  while (gezen.hasNext()) {
+    var dosya = gezen.next();
+    if (dosya.getDateCreated().getTime() > son) dosyalar.push(dosya);
+  }
+  dosyalar.sort(function (a, b) {
+    return a.getDateCreated() - b.getDateCreated();
+  });
+
+  if (dosyalar.length) {
+    var satirlar = dosyalar.map(function (dosya) {
+      return (
+        dosya.getName() +
+        "\n" +
+        Utilities.formatDate(dosya.getDateCreated(), "Europe/Istanbul", "dd.MM.yyyy HH:mm") +
+        "\n" +
+        dosya.getUrl()
+      );
+    });
+    MailApp.sendEmail({
+      to: bildirimAlicilari_().join(","),
+      subject: "Drive'da " + dosyalar.length + " yeni üyelik formu",
+      body: "Drive klasörüne yeni form geldi.\n\n" + satirlar.join("\n\n"),
+    });
+  }
+
+  ozellikler.setProperty("sonKontrol", String(simdi));
+}
+
+/** Saatlik bekçi tetikleyicisini kurar; bir kez elle çalıştırılır. */
+function kurWatchdog() {
+  var tetikler = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < tetikler.length; i++) {
+    if (tetikler[i].getHandlerFunction() === "kontrolEt") ScriptApp.deleteTrigger(tetikler[i]);
+  }
+  ScriptApp.newTrigger("kontrolEt").timeBased().everyHours(1).create();
+  kontrolEt();
 }

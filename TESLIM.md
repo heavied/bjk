@@ -112,12 +112,29 @@ npx wrangler deploy
 4. Dağıt → Yeni dağıtım → Web uygulaması; “Şu kişi olarak çalıştır: ben”, “Erişim: herkes”. Çıkan `…/exec` adresini kopyalayın.
 5. Sitede (Sites → Secrets) `YUKLEME_ADRESI` ve `YUKLEME_ANAHTARI` değerlerini girin; iki ortam için ayrı ayrı.
 6. Bir kez gerçek dosyayla deneyin: dosya `KLASOR_ID` klasöründe görünmelidir.
+7. Bekçi e-postası için `BILDIRIM_ALICILARI` değişkenine yönetim adreslerini yazın (virgülle). Boş bırakılırsa betiği çalıştıran hesabın adresine gider.
+8. `kurWatchdog` işlevini Apps Script editöründe bir kez çalıştırın ve izinleri onaylayın. Bu, saatlik tetikleyiciyi kurar; ilk taramayı da yapar.
+
+### Bekçi kurulumu — kısa liste
+
+- [ ] **Alıcılar:** Apps Script editöründe üstteki `BILDIRIM_ALICILARI` satırına yönetim adreslerini yazın: `"a@ornek.com, b@ornek.com"`. Boş bırakırsanız mail, betiği çalıştıran hesabın adresine gider. Bu ayar sitedeki Secrets bölümünde değil, betiğin içindedir.
+- [ ] **Tetikleyici:** Kaydedin; işlev listesinden `kurWatchdog` seçip **Run** (Çalıştır) düğmesine basın. Drive, Gmail ve tetikleyici izinlerini onaylayın.
+- [ ] **Kontrol:** **Triggers** (Tetikleyiciler) sayfasında `kontrolEt` işlevinin saatlik çalıştığını görün.
+- [ ] **İlk test:** Klasöre küçük bir deneme dosyası koyun veya gerçek bir yükleme bekleyin. En geç bir saat içinde tek bir özet maili gelmelidir. Mailde şunlar olmalı:
+  - Konu: `Drive'da 1 yeni üyelik formu`
+  - Dosya adı (ör. `uyelik-2026-12-12-1524-xeq.pdf`)
+  - Tarih ve saat (İstanbul) ile Drive bağlantısı
+- [ ] **Temizlik:** Deneme dosyasını Drive'dan silin.
+
+Mail gelmezse Apps Script → **Executions** (Yürütmeler) sayfasında `kontrolEt` kaydındaki hatayı okuyun.
 
 Notlar:
 
 - Betik, klasörün paylaşımını her yüklemede kontrol eder. Klasör "Bağlantıya sahip olan herkes" veya "Herkes" erişimindeyse dosya kaydedilmez; yanıt `klasor-acik` koduyla döner; sayfa kırmızı uyarı kutusunu gösterir ve doğrudan Drive klasörü bağlantısını gizler. Klasör yalnızca yönetim hesaplarına açıksa uyarı çıkmaz.
 - Yüklenen dosyalar `KLASOR_ID` klasörüne yazılır: https://drive.google.com/drive/folders/18zUpG3axc68NBg-Sdf4bX6hbCLhJ8pK6 . `KLASOR_ID` boş bırakılırsa betik `KLASOR_ADI` adlı klasörü kullanır; yoksa oluşturur.
 - Klasörün erişimi daraltılmalı ve yalnızca yönetime açık olmalıdır. Bağlantıya açık klasörde betik yüklemeyi reddeder; form kişisel veri taşır.
+- Bekçi (`kontrolEt`) saatte bir klasörü tarar; son taramadan sonra eklenen dosyaları tek e-postada toplar. Google'ın kendi posta servisini kullanır, bu yüzden Resend ya da site çalışmasa da yeni formlar görülür. Günlük gönderim sınırı Google'ın kotasına bağlıdır (tüketici hesaplarında günde 100 alıcı).
+- Bekçi zamanı Script Properties içinde `sonKontrol` olarak tutulur. E-posta gönderilemezse zaman güncellenmez ve bir sonraki saat yeniden denenir.
 - Üyelik sayfasında yükleme çalışmazsa aynı klasöre doğrudan yükleme bağlantısı görünür. Klasör bağlantıya açık olduğu için kayıt reddedildiyse bu bağlantı gizlenir.
 - Dosyalar derneğin kendi Drive hesabında kalır; site dosyayı saklamaz.
 - Apps Script adresini ve anahtarı sohbete veya depoya yazmayın; yalnızca ortam değişkenlerinde tutun.
