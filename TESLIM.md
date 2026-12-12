@@ -140,6 +140,7 @@ Notlar:
 - Klasörün erişimi daraltılmalı ve yalnızca yönetime açık olmalıdır. Bağlantıya açık klasörde betik yüklemeyi reddeder; form kişisel veri taşır.
 - Bekçi (`kontrolEt`) saatte bir klasörü tarar; son taramadan sonra eklenen dosyaları tek e-postada toplar. Google'ın kendi posta servisini kullanır, bu yüzden Resend ya da site çalışmasa da yeni formlar görülür. Günlük gönderim sınırı Google'ın kotasına bağlıdır (tüketici hesaplarında günde 100 alıcı).
 - Bekçi zamanı Script Properties içinde `sonKontrol` olarak tutulur. E-posta gönderilemezse zaman güncellenmez ve bir sonraki saat yeniden denenir.
+- Resend bildirimi başarısız olursa worker, Apps Script'e `resend-hatasi` bildirimi gönderir; Apps Script yönetime Google postasıyla “UYARI: yönetim e-postası gönderilemedi” maili atar. Başvuru sahibinin yanıtı değişmez; yükleme yine `201` döner.
 - Üyelik sayfasında yükleme çalışmazsa aynı klasöre doğrudan yükleme bağlantısı görünür. Klasör bağlantıya açık olduğu için kayıt reddedildiyse bu bağlantı gizlenir.
 - Dosyalar derneğin kendi Drive hesabında kalır; site dosyayı saklamaz.
 - Apps Script adresini ve anahtarı sohbete veya depoya yazmayın; yalnızca ortam değişkenlerinde tutun.

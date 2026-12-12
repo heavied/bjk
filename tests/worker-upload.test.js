@@ -7,6 +7,7 @@ import worker from "../src/worker.js";
 /* Sahte Apps Script: GET klasör durumunu, POST dosya kaydını taklit eder. */
 let klasorAcik = false;
 let durumKipi = "normal"; // normal | hata | yavas
+let yedekBildirim = null;
 const sunucu = http.createServer((istek, yanit) => {
   let govde = "";
   istek.on("data", (parca) => (govde += parca));
@@ -14,6 +15,11 @@ const sunucu = http.createServer((istek, yanit) => {
     yanit.setHeader("content-type", "application/json");
     if (istek.method === "POST") {
       const veri = JSON.parse(govde || "{}");
+      if (veri.bildirim === "resend-hatasi") {
+        yedekBildirim = veri;
+        yanit.end(JSON.stringify({ ok: true }));
+        return;
+      }
       if (klasorAcik) {
         yanit.end(
           JSON.stringify({
@@ -176,6 +182,7 @@ test("başarılı yükleme dosya adı ve tarihle e-posta gönderir", async () =>
     GONDEREN_ADRES: "bildirim@example.com",
   };
   const yaka = mailYakala();
+  yedekBildirim = null;
 
   try {
     const yukleme = await worker.fetch(
@@ -185,6 +192,7 @@ test("başarılı yükleme dosya adı ve tarihle e-posta gönderir", async () =>
     );
     assert.equal(yukleme.status, 201);
     const { ad } = await yukleme.json();
+    assert.equal(yedekBildirim, null);
     assert.match(ad, /^uyelik-\d{4}-\d{2}-\d{2}-\d{4}-[a-z0-9]{3}\.pdf$/);
 
     assert.equal(bekleyen.length, 1);
@@ -247,6 +255,7 @@ test("e-posta hatası günlüğe yazılır ve yüklemeyi etkilemez", async () =>
   const yaka = mailYakala(() => {
     throw new Error("ag-yok");
   });
+  yedekBildirim = null;
   const gercekHata = console.error;
   const kayitlar = [];
   console.error = (...parcalar) => kayitlar.push(parcalar);
@@ -258,10 +267,13 @@ test("e-posta hatası günlüğe yazılır ve yüklemeyi etkilemez", async () =>
       yerelCtx,
     );
     assert.equal(yukleme.status, 201);
+    const { ad } = await yukleme.json();
     assert.equal(bekleyen.length, 1);
     await Promise.allSettled(bekleyen);
     assert.equal(yaka.cagrilar.length, 1);
     assert.ok(kayitlar.some((parcalar) => parcalar[0] === "bildirim-hatasi"));
+    assert.equal(yedekBildirim.bildirim, "resend-hatasi");
+    assert.equal(yedekBildirim.ad, ad);
   } finally {
     console.error = gercekHata;
     yaka.geri();

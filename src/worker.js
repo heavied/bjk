@@ -224,9 +224,29 @@ async function boardBildir(env, ad) {
         text: metin,
       }),
     });
-    if (!yanit.ok) console.error("bildirim-hatasi", yanit.status);
+    if (!yanit.ok) {
+      console.error("bildirim-hatasi", yanit.status);
+      await yedekBildir(env, ad);
+    }
   } catch (hata) {
     console.error("bildirim-hatasi", hata && hata.name ? hata.name : "bilinmeyen");
+    await yedekBildir(env, ad);
+  }
+}
+
+/** Resend çökerse yönetime Google postasıyla kısa bir uyarı gönderir. */
+async function yedekBildir(env, ad) {
+  const ayar = aktarimAyarlari(env);
+  if (!ayar) return;
+  try {
+    await fetch(ayar.adres, {
+      method: "POST",
+      headers: { "content-type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ anahtar: ayar.anahtar, bildirim: "resend-hatasi", ad }),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch (hata) {
+    console.error("yedek-bildirim-hatasi", hata && hata.name ? hata.name : "bilinmeyen");
   }
 }
 

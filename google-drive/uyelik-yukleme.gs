@@ -88,6 +88,21 @@ function doPost(olay) {
       return cevap_({ ok: false, mesaj: "yetkisiz" });
     }
 
+    if (govde.bildirim === "resend-hatasi") {
+      var hataAd = String(govde.ad || "bilinmeyen").slice(0, 120);
+      MailApp.sendEmail({
+        to: bildirimAlicilari_().join(","),
+        subject: "UYARI: yönetim e-postası gönderilemedi",
+        body:
+          "Resend bildirimi gönderilemedi.\n\nDosya: " +
+          hataAd +
+          "\nKlasör: https://drive.google.com/drive/folders/" +
+          KLASOR_ID +
+          "\n\nForm Drive'a kaydedilmiş olabilir; klasörü kontrol edin.",
+      });
+      return cevap_({ ok: true });
+    }
+
     var ad = String(govde.ad || "uyelik-formu")
       .replace(/[^A-Za-z0-9._-]/g, "_")
       .slice(0, 120);
