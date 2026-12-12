@@ -6,3 +6,9 @@
 # Boşsa /api/uyelik-formu 503 döner ve sayfa "yükleme henüz açılmadı" uyarısı verir.
 YUKLEME_ADRESI=
 YUKLEME_ANAHTARI=
+
+# Yükleme sonrası yönetime e-posta: Resend anahtarı, doğrulanmış gönderen
+# adresi ve alıcı(lar). Virgülle birden çok alıcı yazılabilir.
+RESEND_API_KEY=
+GONDEREN_ADRES=
+BILDIRIM_ALICI=

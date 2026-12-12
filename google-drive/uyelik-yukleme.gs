@@ -95,7 +95,7 @@ function doPost(olay) {
         ok: false,
         kod: "klasor-acik",
         mesaj:
-          "Yükleme klasörü bağlantıya açık olduğu için form kaydedilmedi. Klasör erişimi yalnızca yönetime açık olmalı.",
+          "Form şu an kaydedilemiyor. Lütfen daha sonra tekrar deneyin; sorun sürerse 0531 394 14 61 numarasını arayın.",
       });
     }
 

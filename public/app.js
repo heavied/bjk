@@ -24,7 +24,7 @@
     var yuklemeKapali = $("[data-yukleme-kapali]");
     var yuklemeRiski = $("[data-yukleme-risk]");
     var yuklemeRiskMetni = $("[data-yukleme-risk-metin]");
-    var driveNotu = $("[data-drive-notu]");
+    var yardimNotu = $("[data-yardim-notu]");
     var IZINLI_UZANTILAR = ["udf", "pdf", "doc", "docx"];
     var MAKS_FORM_BAYT = 12 * 1024 * 1024;
     var yukleniyor = false;
@@ -43,11 +43,11 @@
     };
 
     var KLASOR_ACIK_METNI =
-      "Yükleme klasörü bağlantıya açık olduğu için form kaydedilmiyor. Klasör erişimi yalnızca yönetime açık olmalı.";
+      "Form şu an kaydedilemiyor. Lütfen daha sonra tekrar deneyin; sorun sürerse 0531 394 14 61 numarasını arayın.";
 
     var riskiGoster = function (metin) {
       yuklemeFormu.hidden = true;
-      if (driveNotu) driveNotu.hidden = true;
+      if (yardimNotu) yardimNotu.hidden = true;
       if (!yuklemeRiski) return;
       if (yuklemeRiskMetni) yuklemeRiskMetni.textContent = metin || KLASOR_ACIK_METNI;
       yuklemeRiski.hidden = false;
@@ -171,7 +171,7 @@
         if (yuklemeSonucu) yuklemeSonucu.hidden = true;
         if (yuklemeKapali) yuklemeKapali.hidden = true;
         if (yuklemeRiski) yuklemeRiski.hidden = true;
-        if (driveNotu) driveNotu.hidden = false;
+        if (yardimNotu) yardimNotu.hidden = false;
         yuklemeFormu.hidden = false;
         yuklemeDugmeDurumu(false, "Formu yükle");
         if (yuklemeGirdisi) yuklemeGirdisi.focus();

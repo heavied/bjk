@@ -767,6 +767,16 @@ textarea:focus{
 .kapi .kucuk-not {
   color: var(--soluk) !important;
 }
+.kapi .basvuru .kucuk-not a {
+  display: inline;
+  padding-block: 0;
+}
+.kapi .kutu__adres {
+  margin-top: 10px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--soluk);
+}
 .kapi input[type="file"] {
   background: var(--siyah);
   border-color: rgba(255, 255, 255, 0.22);

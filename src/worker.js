@@ -12,7 +12,7 @@ const JSON_BASLIKLARI = {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     try {
@@ -22,7 +22,7 @@ export default {
       }
       if (url.pathname === "/api/uyelik-formu") {
         if (request.method !== "POST") return yontemIzinliDegil("POST");
-        return await uyelikFormuAl(request, env);
+        return await uyelikFormuAl(request, env, ctx);
       }
       if (url.pathname.startsWith("/api/")) {
         return jsonCevap({ ok: false, mesaj: "Uç nokta bulunamadı." }, 404);
@@ -63,7 +63,7 @@ function yontemIzinliDegil(izinli) {
 
 
 const KLASOR_ACIK_MESAJI =
-  "Yükleme klasörü bağlantıya açık olduğu için form kaydedilmiyor. Klasör erişimi yalnızca yönetime açık olmalı.";
+  "Form şu an kaydedilemiyor. Lütfen daha sonra tekrar deneyin; sorun sürerse 0531 394 14 61 numarasını arayın.";
 
 /** Adres ve anahtar birlikte tanımlıysa ayarları döndürür. */
 function aktarimAyarlari(env) {
@@ -71,6 +71,9 @@ function aktarimAyarlari(env) {
   const anahtar = String(env.YUKLEME_ANAHTARI || "").trim();
   return adres && anahtar ? { adres, anahtar } : null;
 }
+
+/** Yavaş Apps Script durum kontrolünü bekletmemek için üst sınır. */
+const DURUM_ZAMAN_ASIMI_MS = 2500;
 
 /**
  * Yükleme klasörünün paylaşım durumunu Apps Script'ten sorar.
@@ -88,6 +91,7 @@ async function uyelikDurumu(env) {
   try {
     const yanit = await fetch(ayar.adres, {
       headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(DURUM_ZAMAN_ASIMI_MS),
     });
     const veri = await yanit.json().catch(() => null);
     if (!yanit.ok || !veri || veri.ok !== true) throw new Error("apps-" + yanit.status);
@@ -109,7 +113,7 @@ const IZINLI_FORM_UZANTILARI = new Set(["udf", "pdf", "doc", "docx"]);
  * Form dosyasını base64 olarak Google Apps Script aktarımına gönderir.
  * Apps Script dosyayı derneğin Drive klasörüne yazar; Worker dosyayı saklamaz.
  */
-async function uyelikFormuAl(request, env) {
+async function uyelikFormuAl(request, env, ctx) {
   if (!ayniKaynakMi(request)) {
     return jsonCevap({ ok: false, mesaj: "İstek reddedildi." }, 403);
   }
@@ -117,7 +121,7 @@ async function uyelikFormuAl(request, env) {
   const ayar = aktarimAyarlari(env);
   if (!ayar) {
     return jsonCevap(
-      { ok: false, mesaj: "Site üzerinden yükleme henüz açılmadı. Formu doğrudan derneğin Google Drive klasörüne yükleyebilirsiniz." },
+      { ok: false, mesaj: "Site üzerinden yükleme henüz açılmadı. Formu telefonla bize ulaşarak veya dernek adresine elden teslim ederek verebilirsiniz." },
       503,
     );
   }
@@ -178,7 +182,52 @@ async function uyelikFormuAl(request, env) {
     return jsonCevap({ ok: false, mesaj: "Dosya aktarılamadı. Lütfen tekrar deneyin." }, 502);
   }
 
+  if (ctx && ctx.waitUntil) ctx.waitUntil(boardBildir(env, ad));
   return jsonCevap({ ok: true, ad, mesaj: "Formunuz alındı." }, 201);
+}
+
+/** Yeni formu yönetime e-postayla haber verir; hata yüklemeyi etkilemez. */
+async function boardBildir(env, ad) {
+  if (!env.RESEND_API_KEY || !env.BILDIRIM_ALICI || !env.GONDEREN_ADRES) return;
+
+  const alicilar = String(env.BILDIRIM_ALICI)
+    .split(",")
+    .map((adres) => adres.trim())
+    .filter(Boolean);
+  if (!alicilar.length) return;
+
+  const tarih = new Date().toLocaleString("tr-TR", {
+    timeZone: "Europe/Istanbul",
+    dateStyle: "long",
+    timeStyle: "short",
+  });
+  const metin = [
+    "Yeni bir üyelik formu yüklendi.",
+    "",
+    `Dosya: ${ad}`,
+    `Tarih: ${tarih}`,
+    "",
+    "Klasör: https://drive.google.com/drive/folders/18zUpG3axc68NBg-Sdf4bX6hbCLhJ8pK6",
+  ].join("\n");
+
+  try {
+    const yanit = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${env.RESEND_API_KEY}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        from: env.GONDEREN_ADRES,
+        to: alicilar,
+        subject: `Yeni üyelik formu — ${ad}`,
+        text: metin,
+      }),
+    });
+    if (!yanit.ok) console.error("bildirim-hatasi", yanit.status);
+  } catch (hata) {
+    console.error("bildirim-hatasi", hata && hata.name ? hata.name : "bilinmeyen");
+  }
 }
 
 function formUzantisi(ad) {
