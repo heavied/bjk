@@ -7,26 +7,5 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
-  },
-  "vars": {
-    "BILDIRIM_ALICI": "heavie@gmail.com",
-    "GONDEREN_ADRES": "BHD Başvuru <basvuru@example.com>",
-    "INCELEME_BAGLANTI_TTL_SANIYE": "604800",
-    "SITE_URL": "http://127.0.0.1:8787"
-  },
-  // Yerel geliştirmede D1 ve R2 taklit edilir; yayında gerçek kaynaklar bağlanır.
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "bhd-basvuru",
-      "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "migrations"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "FILES",
-      "bucket_name": "bhd-basvuru-fotograf"
-    }
-  ]
+  }
 }
