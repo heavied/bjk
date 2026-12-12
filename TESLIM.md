@@ -46,8 +46,13 @@ git status
 | --- | --- | --- |
 | `YUKLEME_ADRESI` | Form yüklemesi için | `google-drive/uyelik-yukleme.gs` dağıtımının web uygulaması adresi (…/exec ile biter). Boşsa `/api/uyelik-formu` 503 döner. |
 | `YUKLEME_ANAHTARI` | Form yüklemesi için | Aynı betikteki `ANAHTAR` değeri (en az 32 karakter). Worker her yükleme isteğinde bu değeri gönderir. |
+| `RESEND_API_KEY` | Yönetim e-postası için | Resend API anahtarı. |
+| `GONDEREN_ADRES` | Yönetim e-postası için | Resend'de alan adı doğrulanmış bir gönderen adresi. |
+| `BILDIRIM_ALICI` | Yönetim e-postası için | Yönetim adresleri; virgülle birden çok adres yazılabilir. |
 
-Başka ortam değişkeni gerekmez. Değerler yalnızca ortam değişkenlerinde tutulur; kaynak kodda, istemcide ve loglarda yer almaz.
+Form yüklemesi için başka ortam değişkeni gerekmez. Yönetim e-postası yalnızca üç Resend değişkeni de tanımlıysa gönderilir.
+
+Resend, gönderen alan adının doğrulanmış olmasını ister. Resend → Domains bölümünde `GONDEREN_ADRES` alan adı `verified` olmalıdır; değilse board maili gönderilemez. Doğrulanmamış gönderen 403 döndürür; worker bunu `bildirim-hatasi` olarak günlüğe yazar, yükleme yine `201` döner. Değerler yalnızca ortam değişkenlerinde tutulur; kaynak kodda, istemcide ve loglarda yer almaz.
 
 ## 4. Yayına alma
 
@@ -101,7 +106,7 @@ npx wrangler deploy
 - Sunucu dosya adını kendisi üretir: `uyelik-YYYY-AA-GG-HHMM-xxx.<uzantı>`. Başvuru sahibinin adı dosya adına yazılmaz.
 - Başarı durumunda form gizlenir; “Form alındı” paneli dosya adı ve tarihle görünür. Hata durumunda Türkçe mesaj gösterilir.
 - Sayfa açılırken `/api/uyelik-durumu` sorulur. Klasör bağlantıya açıksa form hiç gösterilmez; kırmızı uyarı çıkar ve doğrudan klasör bağlantısı gizlenir. Böylece kullanıcı boşuna form doldurmaz.
-- `YUKLEME_ADRESI` ve `YUKLEME_ANAHTARI` tanımlı değilken `/api/uyelik-durumu` ve `/api/uyelik-formu` 503 döner; sayfa açılışta “yükleme açılmadı” kutusunu gösterir. Sayfa formu gizler ve “Site üzerinden yükleme henüz açılmadı” kutusunu, doğrudan Drive klasörüne yükleme düğmesiyle öne çıkarır.
+- `YUKLEME_ADRESI` ve `YUKLEME_ANAHTARI` tanımlı değilken `/api/uyelik-durumu` ve `/api/uyelik-formu` 503 döner; sayfa açılışta “yükleme açılmadı” kutusunu gösterir. Sayfa formu gizler; kutu, telefon (0531 394 14 61) ve dernek adresine elden teslim yedeğini gösterir. Drive klasörü bağlantısı verilmez.
 - Farklı kaynaktan gelen istek 403 ile reddedilir.
 
 ### Google Drive aktarımının kurulumu
