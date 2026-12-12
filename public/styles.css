@@ -512,9 +512,9 @@ textarea:focus{
   bottom: 0;
   width: calc(50% - 3px);
   background:
-  repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 74px),
-  linear-gradient(180deg, #1b1b1e 0%, #101012 100%);
-  border: 1px solid var(--cizgi);
+  repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 74px),
+  linear-gradient(180deg, #26262b 0%, #141417 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   transition: transform 900ms ease;
 }.kapi .kapi-sahne__kanat--sol{
   left: 0; border-radius: 999px 0 0 0;
@@ -644,7 +644,7 @@ textarea:focus{
   grid-template-columns: minmax(0, 1fr);
 }
 .kapi .kapi-sahne {
-  position: absolute; inset: 0; margin: auto; width: min(64vw, 300px); opacity: 0.32; z-index: -1;
+  position: relative; inset: auto; order: 2; margin: 32px auto 0; width: min(58vw, 240px); opacity: 1;
 }
 .kapi .vitrin {
   position: relative;
