@@ -504,17 +504,19 @@ textarea:focus{
   inset: 0;
   border-radius: 999px 999px 0 0;
   background:
+  radial-gradient(120% 80% at 50% 100%, rgba(217, 26, 33, 0.45) 0%, rgba(217, 26, 33, 0) 62%),
   linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 100%);
-}.kapi radial-gradient(120% 80% at 50% 100%, .kapi rgba(217, .kapi 26, .kapi 33, .kapi 0.45) 0%, .kapi rgba(217, .kapi 26, .kapi 33, .kapi 0) 62%), .kapi .kapi-sahne__kanat{
+}.kapi .kapi-sahne__kanat{
   position: absolute;
   top: 0;
   bottom: 0;
   width: calc(50% - 3px);
   background:
+  repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 74px),
   linear-gradient(180deg, #1b1b1e 0%, #101012 100%);
   border: 1px solid var(--cizgi);
   transition: transform 900ms ease;
-}.kapi repeating-linear-gradient(180deg, .kapi rgba(255, .kapi 255, .kapi 255, .kapi 0.06) 0 2px, .kapi transparent 2px 74px), .kapi .kapi-sahne__kanat--sol{
+}.kapi .kapi-sahne__kanat--sol{
   left: 0; border-radius: 999px 0 0 0;
 }.kapi .kapi-sahne__kanat--sag{
   right: 0; border-radius: 0 999px 0 0;
@@ -754,7 +756,7 @@ textarea:focus{
   color: #d5d5da;
 }
 .kapi .form-kart__adim {
-  color: var(--kirmizi);
+  color: #ff6b70;
 }
 .kapi .alan > label {
   color: #d5d5da;
@@ -777,6 +779,7 @@ textarea:focus{
 }
 .kapi .bilgi-kutusu h3 {
   color: #fff;
+  line-height: 1.3;
 }
 .kapi .bilgi-kutusu p {
   color: var(--soluk);
@@ -793,6 +796,7 @@ textarea:focus{
 }
 .kapi .basari h3 {
   color: #fff;
+  line-height: 1.12;
 }
 
 /* Kapı tasarımında dosya seçici düğmesi koyu zemine uyar. */
