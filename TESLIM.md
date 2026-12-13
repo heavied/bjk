@@ -58,7 +58,7 @@ Resend, gönderen alan adının doğrulanmış olmasını ister. Resend → Doma
 
 ### Seçenek A — Freebuff Sites (kullanılan yol)
 
-1. `deploy.json` manifesti ile `src/worker.js` ve `public/` yüklenir.
+1. `deploy.json` manifesti ile `src/worker.js` ve `public/` yüklenir. Yalnızca `public/` klasörü siteye çıkar; yayına girmeyecek görseller `kaynak/` altında tutulur ve git'e eklenmez.
 2. Gizli değişkenler Sites → Secrets bölümünden girilir: `YUKLEME_ADRESI`, `YUKLEME_ANAHTARI` (iki ortam için ayrı ayrı).
 3. Bir kez gerçek dosyayla yüklenir; dosya Drive klasöründe görünmelidir.
 
