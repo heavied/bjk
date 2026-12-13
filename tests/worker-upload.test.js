@@ -296,3 +296,82 @@ test("12 MB üstü dosya 413 alır", async () => {
   );
   assert.equal(yukleme.status, 413);
 });
+
+/** twitterapi.io çağrısını yakalar; gerçek ağa çıkmaz. */
+const xYakala = (yanitla) => {
+  const gercekFetch = globalThis.fetch;
+  const cagrilar = [];
+  globalThis.fetch = async (adres, secenekler) => {
+    if (String(adres).includes("api.twitterapi.io")) {
+      cagrilar.push({ adres: String(adres), secenekler });
+      return yanitla();
+    }
+    return gercekFetch(adres, secenekler);
+  };
+  return { cagrilar, geri() { globalThis.fetch = gercekFetch; } };
+};
+
+const xAyarliEnv = () => ({ ASSETS, TWITTERAPI_KEY: "test-x-anahtar" });
+
+const xGonderi = (id, metin, ek = {}) => ({
+  id,
+  text: `${metin} https://t.co/kisa`,
+  createdAt: "Mon Dec 07 21:19:29 +0000 2026",
+  url: `https://x.com/bhd1903/status/${id}`,
+  displayTextRange: [0, metin.length],
+  ...ek,
+});
+
+test("X akışı son üç özgün gönderiyi t.co bağlantısı olmadan döner", async () => {
+  const gonderiler = [
+    xGonderi("2130049582096585141", "Yeniden paylaşım", { isRetweet: true }),
+    xGonderi("2130049361434255448", "İkinci gönderi.", {
+      extendedEntities: { media: [{ media_url_https: "https://pbs.twimg.com/media/AAA.jpg" }] },
+    }),
+    xGonderi("2130049139450745043", "Üçüncü gönderi."),
+    xGonderi("2130049000000000000", "Dördüncü gönderi."),
+    xGonderi("2130048000000000000", "Beşinci gönderi."),
+  ];
+  const yaka = xYakala(() =>
+    new Response(JSON.stringify({ status: "success", tweets: gonderiler }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    }),
+  );
+
+  try {
+    const yanit = await worker.fetch(istek("/api/x-akis"), xAyarliEnv(), ctx);
+    assert.equal(yanit.status, 200);
+    const veri = await yanit.json();
+    assert.equal(veri.ok, true);
+    assert.equal(veri.gonderiler.length, 3);
+    assert.deepEqual(
+      veri.gonderiler.map((g) => g.kimlik),
+      ["2130049361434255448", "2130049139450745043", "2130049000000000000"],
+    );
+    assert.equal(veri.gonderiler[0].metin, "İkinci gönderi.");
+    assert.ok(veri.gonderiler.every((g) => !g.metin.includes("t.co")));
+    assert.equal(veri.gonderiler[0].gorsel, "https://pbs.twimg.com/media/AAA.jpg?name=large");
+    assert.equal(veri.gonderiler[1].gorsel, "");
+    assert.equal(yaka.cagrilar.length, 1);
+    assert.match(
+      yaka.cagrilar[0].adres,
+      /advanced_search\?query=from%3Abhd1903&queryType=Latest/,
+    );
+    assert.equal(yaka.cagrilar[0].secenekler.headers["X-API-Key"], "test-x-anahtar");
+  } finally {
+    yaka.geri();
+  }
+});
+
+test("twitterapi.io hata verince X akışı 502 döner", async () => {
+  const yaka = xYakala(() => new Response("hata", { status: 500 }));
+
+  try {
+    const yanit = await worker.fetch(istek("/api/x-akis"), xAyarliEnv(), ctx);
+    assert.equal(yanit.status, 502);
+    assert.equal((await yanit.json()).ok, false);
+  } finally {
+    yaka.geri();
+  }
+});

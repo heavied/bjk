@@ -24,6 +24,10 @@ export default {
         if (request.method !== "POST") return yontemIzinliDegil("POST");
         return await uyelikFormuAl(request, env, ctx);
       }
+      if (url.pathname === "/api/x-akis") {
+        if (request.method !== "GET") return yontemIzinliDegil("GET");
+        return await xAkis(env);
+      }
       if (url.pathname.startsWith("/api/")) {
         return jsonCevap({ ok: false, mesaj: "Uç nokta bulunamadı." }, 404);
       }
@@ -100,6 +104,117 @@ async function uyelikDurumu(env) {
     console.error("durum-hatasi", hata && hata.message ? String(hata.message).slice(0, 120) : "bilinmeyen");
     return jsonCevap({ ok: false, mesaj: "Yükleme durumu sorgulanamadı." }, 502);
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* X (Twitter) akışı                                                   */
+/* ------------------------------------------------------------------ */
+
+const X_KULLANICI = "bhd1903";
+const X_ONBELLEK_SANIYE = 1800;
+
+/** Son üç gönderiyi okur; 30 dakika önbellekte tutar. */
+async function xAkis(env) {
+  if (!env.TWITTERAPI_KEY) {
+    return jsonCevap({ ok: false, mesaj: "X akışı yapılandırılmadı." }, 503);
+  }
+
+  const anahtar = new Request(`https://bhd-site.internal/x-akis/${X_KULLANICI}`);
+  const onbellek =
+    typeof caches !== "undefined" && caches.default ? caches.default : null;
+  if (onbellek) {
+    try {
+      const hazir = await onbellek.match(anahtar);
+      if (hazir) return hazir;
+    } catch (hata) {
+      console.error("x-onbellek-okunamadi", hata && hata.name ? hata.name : "bilinmeyen");
+    }
+  }
+
+  try {
+    const gonderiler = (await apiGonderileri(env.TWITTERAPI_KEY)).slice(0, 3).map(xGonderi);
+
+    const cevap = new Response(
+      JSON.stringify({ ok: true, gonderiler }),
+      {
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "cache-control": `public, max-age=${X_ONBELLEK_SANIYE}`,
+          "x-content-type-options": "nosniff",
+        },
+      },
+    );
+    if (onbellek) {
+      try {
+        await onbellek.put(anahtar, cevap.clone());
+      } catch (hata) {
+        console.error("x-onbellek-yazilamadi", hata && hata.name ? hata.name : "bilinmeyen");
+      }
+    }
+    return cevap;
+  } catch (hata) {
+    console.error(
+      "x-akis-hatasi",
+      hata && hata.message ? String(hata.message).slice(0, 80) : "bilinmeyen",
+    );
+    return jsonCevap({ ok: false, mesaj: "X paylaşımları alınamadı." }, 502);
+  }
+}
+
+/** twitterapi.io aramasıyla en yeni gönderileri okur (yeniden paylaşımlar hariç). */
+async function apiGonderileri(anahtar) {
+  const adres =
+    "https://api.twitterapi.io/twitter/tweet/advanced_search?query=" +
+    encodeURIComponent(`from:${X_KULLANICI}`) +
+    "&queryType=Latest";
+  const yanit = await fetch(adres, {
+    headers: { "X-API-Key": anahtar, accept: "application/json" },
+    signal: AbortSignal.timeout(8000),
+  });
+  const veri = await yanit.json().catch(() => null);
+  const liste = veri && Array.isArray(veri.tweets) ? veri.tweets : [];
+  const ozgun = liste.filter((t) => !t.isRetweet && !t.retweeted_tweet);
+  if (!yanit.ok || !ozgun.length) throw new Error("x-" + yanit.status);
+  return ozgun.sort((a, b) => {
+    const ida = String(a.id || "");
+    const idb = String(b.id || "");
+    return idb.length - ida.length || idb.localeCompare(ida);
+  });
+}
+
+/** API yanıtındaki gönderiyi sayfaya uygun sade bir biçime çevirir. */
+function xGonderi(gonderi) {
+  const m = gonderi || {};
+  const medya =
+    m.extendedEntities && Array.isArray(m.extendedEntities.media)
+      ? m.extendedEntities.media
+      : Array.isArray(m.media)
+        ? m.media
+        : [];
+  const ilk = medya.length ? medya[0] : null;
+  const gorsel = ilk ? ilk.media_url_https || ilk.media_url || "" : "";
+  return {
+    kimlik: String(m.id || ""),
+    metin: xMetin(m),
+    tarih: String(m.createdAt || ""),
+    adres: String(m.url || (m.id ? `https://x.com/${X_KULLANICI}/status/${m.id}` : `https://x.com/${X_KULLANICI}`)),
+    gorsel: buyukGorsel(gorsel),
+  };
+}
+
+/** Gönderi metnini sondaki bağlantıdan temizler. */
+function xMetin(m) {
+  const ham = String(m.text || "");
+  const aralik = Array.isArray(m.displayTextRange) ? m.displayTextRange : null;
+  const kirp = aralik && aralik.length === 2 ? ham.slice(0, aralik[1]) : ham;
+  return kirp.replace(/https:\/\/t\.co\/\w+\s*$/, "").trim();
+}
+
+/** Yalnızca X'in görsel sunucusundan gelen adresi büyük boy ister. */
+function buyukGorsel(adres) {
+  const ham = String(adres || "");
+  if (!/^https:\/\/pbs\.twimg\.com\//.test(ham)) return "";
+  return /[?&]name=/.test(ham) ? ham.replace(/([?&])name=\w+/, "$1name=large") : ham + "?name=large";
 }
 
 /* ------------------------------------------------------------------ */

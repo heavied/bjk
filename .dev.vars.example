@@ -12,3 +12,7 @@ YUKLEME_ANAHTARI=
 RESEND_API_KEY=
 GONDEREN_ADRES=
 BILDIRIM_ALICI=
+
+# X (Twitter) akışı: twitterapi.io anahtarı. Boşsa /api/x-akis 503 döner ve
+# sayfadaki sabit kartlar görünür.
+TWITTERAPI_KEY=

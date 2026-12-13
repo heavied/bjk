@@ -175,4 +175,75 @@
       });
     }
   }
+
+  /* ------------------------------------------------------------------
+     X (Twitter) akışı: son üç gönderiyi tazele
+     ------------------------------------------------------------------ */
+
+  var xAkis = $("[data-x-akis]");
+  if (xAkis) {
+    fetch("/api/x-akis", { headers: { accept: "application/json" } })
+      .then(function (yanit) {
+        return yanit.json().catch(function () {
+          return {};
+        });
+      })
+      .then(function (veri) {
+        if (!veri || veri.ok !== true || !Array.isArray(veri.gonderiler) || !veri.gonderiler.length) {
+          return;
+        }
+        var parca = document.createDocumentFragment();
+        veri.gonderiler.forEach(function (gonderi) {
+          parca.appendChild(xKarti(gonderi));
+        });
+        xAkis.textContent = "";
+        xAkis.appendChild(parca);
+      })
+      .catch(function () {
+        /* Akış alınamazsa sayfadaki sabit kartlar kalır. */
+      });
+  }
+
+  function xKarti(gonderi) {
+    var kart = document.createElement("article");
+    kart.className = "x-kart";
+    kart.innerHTML =
+      '<a class="x-kart__gorsel" target="_blank" rel="noopener"><img alt="" loading="lazy" width="960" height="720"></a>' +
+      '<div class="x-kart__govde">' +
+      '<div class="x-kart__ust">' +
+      '<img class="x-kart__avatar" src="/assets/logo-bhd-beyaz.png" alt="" width="34" height="34">' +
+      '<div class="x-kart__kim"><strong>Beşiktaşlı Hukukçular Derneği</strong><span>@bhd1903 · <time></time></span></div>' +
+      '<svg class="x-kart__isaret" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>' +
+      '</div>' +
+      '<p class="x-kart__metin"></p>' +
+      '<a class="x-kart__baglanti" target="_blank" rel="noopener">X\'te aç</a>' +
+      '</div>';
+
+    var adres = String(gonderi.adres || "https://x.com/bhd1903");
+    var gorselKutu = $(".x-kart__gorsel", kart);
+    if (gonderi.gorsel) {
+      gorselKutu.href = adres;
+      $("img", gorselKutu).src = String(gonderi.gorsel);
+    } else if (gorselKutu) {
+      gorselKutu.parentNode.removeChild(gorselKutu);
+    }
+
+    $(".x-kart__metin", kart).textContent = String(gonderi.metin || "");
+    $(".x-kart__baglanti", kart).href = adres;
+
+    var zaman = $("time", kart);
+    var tarih = gonderi.tarih ? new Date(gonderi.tarih) : null;
+    if (tarih && !isNaN(tarih.getTime())) {
+      zaman.dateTime = tarih.toISOString();
+      zaman.textContent = tarih.toLocaleDateString("tr-TR", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+    } else if (zaman) {
+      zaman.parentNode.removeChild(zaman);
+    }
+
+    return kart;
+  }
 })();

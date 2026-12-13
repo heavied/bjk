@@ -93,6 +93,9 @@ npx wrangler deploy
 | Kapı tasarımı stilleri | `public/styles.css` içindeki “Kapı tasarımı (ana sayfa)” bölümü; seçiciler `.kapi` ile sınırlı |
 | Logo | `public/assets/logo-bhd-beyaz.png` (beyaz, koyu zemin), `public/assets/logo-bhd.png`, `public/assets/logo-bhd-256.png`, `public/assets/favicon.png` |
 | X hesabı | `x.com/bhd1903` — ana sayfadaki İletişim bölümünde bağlantı olarak yer alır. |
+| Instagram hesabı | `instagram.com/besiktaslihukukculardernegibhd` — ana sayfadaki İletişim bölümünde X'in yanında yer alır. |
+| X akışı | `#x` bölümü. Sayfa açılınca `public/app.js` `/api/x-akis` ucundan son üç gönderiyi ister; Worker twitterapi.io'dan okur ve 30 dakika önbellekle cevap verir. Anahtar `TWITTERAPI_KEY` sırrındadır; yoksa uç 503 döner. Akış alınamazsa `public/index.html` içindeki sabit kartlar görünür. |
+| X kartlarını yenileme | `npm run x:kartlar` (`scripts/x-kartlari-yenile.mjs`). Son üç gönderiyi ve görselleri çeker, `public/index.html` içindeki kartları “x-kartlari:basla” / “x-kartlari:bitir” işaretleri arasında yeniden yazar. `TWITTERAPI_KEY` varsa twitterapi.io'yu, yoksa r.jina.ai'yi kullanır. |
 | Üyelik formu bağlantıları | `public/uyelik.html` (indirme dosya kimliği `1JFKRL15qXffGkte55xG3NtY8Zn_0Cb7Y`) |
 | KVKK aydınlatma metni | `public/uyelik.html` içindeki “Kişisel veriler” bilgi kutusu (onaylı metin gelince değiştirilecek) |
 | Hakkımızda hizası | 900 px altında `.kapi .metin` ve `.kapi .hakkimizda-gorsel` en fazla `35rem`. 768 px ölçümü: ikisi de sol 38 px, 560 px genişlik. |

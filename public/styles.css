@@ -855,7 +855,6 @@ textarea:focus{
   padding: clamp(24px, 4vw, 48px);
   background: #000;
   border: 1px solid var(--cizgi);
-  border-top: 2px solid var(--kirmizi);
 }
 .kapi .hakkimizda-gorsel--logo img {
   width: min(100%, 280px);
@@ -863,10 +862,113 @@ textarea:focus{
   border: 0;
 }
 
+/* ---------- X (Twitter) akışı ---------- */
+.kapi .x-akis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 20px);
+  max-width: 60rem;
+}
+.kapi .x-kart {
+  display: flex;
+  flex-direction: column;
+  background: var(--siyah-2);
+  border: 1px solid var(--cizgi);
+  border-top: 2px solid var(--kirmizi);
+}
+.kapi .x-kart__gorsel {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #000;
+}
+.kapi .x-kart__gorsel img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.kapi .x-kart__govde {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+.kapi .x-kart__ust {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kapi .x-kart__avatar {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--cizgi);
+  background: #000;
+  object-fit: contain;
+}
+.kapi .x-kart__kim {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.kapi .x-kart__kim strong {
+  overflow: hidden;
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kapi .x-kart__kim span {
+  color: var(--soluk);
+  font-size: 0.8rem;
+}
+.kapi .x-kart__isaret {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  color: #fff;
+}
+.kapi .x-kart__metin {
+  margin: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  color: #d5d5da;
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+.kapi .x-kart__baglanti {
+  margin-top: auto;
+  color: #fff;
+  font-size: 0.88rem;
+  text-decoration-color: var(--kirmizi);
+  text-underline-offset: 4px;
+}
+.kapi .x-kart__baglanti:hover {
+  color: var(--kirmizi);
+}
+.kapi .x-akis__not {
+  margin: 18px 0 0;
+  font-size: 0.94rem;
+  color: var(--soluk);
+}
+@media (max-width: 860px) {
+  .kapi .x-akis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ---------- İletişim bilgileri ---------- */
 .kapi .iletisim {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(24px, 4vw, 48px);
   margin: 0;
   max-width: 60rem;
@@ -901,11 +1003,6 @@ textarea:focus{
   margin: clamp(24px, 3vw, 32px) 0 0;
   color: var(--soluk);
   font-size: 0.94rem;
-}
-@media (max-width: 900px) {
-  .kapi .iletisim {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 640px) {
   .kapi .iletisim {
