@@ -19,15 +19,9 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const KOK = path.resolve(import.meta.dirname, "..");
-const HTML_YOLU = path.join(KOK, "public", "index.html");
-const GORSEL_KLASORU = path.join(KOK, "public", "assets", "x");
 const KULLANICI = "bhd1903";
 const BASLA = "<!-- x-kartlari:basla -->";
 const BITIR = "<!-- x-kartlari:bitir -->";
-const AYLAR = [
-  "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
-  "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
-];
 
 /** Anahtarı ortamdan, yoksa .dev.vars dosyasından okur. */
 async function anahtarBul() {
@@ -42,7 +36,7 @@ async function anahtarBul() {
 }
 
 /** twitterapi.io aramasıyla en yeni gönderileri okur (yeniden paylaşımlar hariç). */
-async function apiGonderileri(anahtar, al = globalThis.fetch) {
+async function apiGonderileri(anahtar, al) {
   const adres =
     "https://api.twitterapi.io/twitter/tweet/advanced_search?query=" +
     encodeURIComponent(`from:${KULLANICI}`) +
@@ -91,7 +85,7 @@ function kimliktenTarih(kimlik) {
 }
 
 /** Anahtar yokken herkese açık profil sayfasını okur. */
-async function jinaGonderileri(al = globalThis.fetch) {
+async function jinaGonderileri(al) {
   const yanit = await al(`https://r.jina.ai/https://x.com/${KULLANICI}`, {
     headers: { "X-Return-Format": "html", accept: "text/html" },
   });
@@ -140,7 +134,7 @@ function htmlKacir(metin) {
 }
 
 /** Görseli indirir, adını döndürür. Hata olursa boş döner. */
-async function gorselIndir(gonderi, al = globalThis.fetch, klasor = GORSEL_KLASORU) {
+async function gorselIndir(gonderi, al, klasor) {
   if (!gonderi.gorsel) return "";
   const adres = gonderi.gorsel.startsWith("https://pbs.twimg.com/")
     ? gonderi.gorsel.replace(/([?&])name=\w+/, "$1name=medium")
@@ -195,7 +189,7 @@ function kartYaz(gonderi, gorsel) {
         </article>`;
 }
 
-async function eskiGorselleriTemizle(kullanilanlar, klasor = GORSEL_KLASORU) {
+async function eskiGorselleriTemizle(kullanilanlar, klasor) {
   try {
     const dosyalar = await readdir(klasor);
     for (const dosya of dosyalar) {
@@ -218,7 +212,7 @@ export async function kartlariYenile(ayar = {}) {
   const htmlYolu = path.join(kok, "public", "index.html");
   const gorselKlasoru = path.join(kok, "public", "assets", "x");
 
-  const anahtar = ayar.anahtar !== undefined ? ayar.anahtar : await anahtarBul();
+  const anahtar = ayar.anahtar ?? (await anahtarBul());
   const gonderiler = anahtar ? await apiGonderileri(anahtar, al) : await jinaGonderileri(al);
   console.log(`Kaynak: ${anahtar ? "twitterapi.io" : "r.jina.ai"}`);
 
@@ -249,7 +243,7 @@ ${kartlar.join("\n\n")}
 
   await eskiGorselleriTemizle(kullanilanlar, gorselKlasoru);
   console.log(`Tamam: ${gonderiler.length} kart yenilendi, ${kullanilanlar.size} görsel yazıldı.`);
-  return { html: yeni, gonderiler, kartlar };
+  return { gonderiler };
 }
 
 /* Test sırasında içe aktarılınca çalışmasın: yalnızca doğrudan çağrıda yenile. */

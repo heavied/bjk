@@ -65,18 +65,34 @@ const gonderiler = [
   },
 ];
 
-/** Ağa çıkmayan fetch: API ve görsel isteklerini sahte yanıtlarla karşılar. */
-function sahteFetch(cagrilar) {
+/** Geçici proje kökü: işaretli index.html ve görsel klasörü kurar. */
+async function projeKoku(ad, html = HTML) {
+  const dizin = path.join(kok, ad);
+  await mkdir(path.join(dizin, "public", "assets", "x"), { recursive: true });
+  await writeFile(path.join(dizin, "public", "index.html"), html);
+  return dizin;
+}
+
+const htmlOku = (dizin) => readFile(path.join(dizin, "public", "index.html"), "utf8");
+
+/** Ağa çıkmayan fetch: yalnızca verilen kaynağı (API ya da HTML) yanıtlar. */
+function sahteFetch(cagrilar, { api = null, html = null } = {}) {
   return async (adres, secenekler) => {
     const url = String(adres);
     cagrilar.push({ url, secenekler });
     if (url.startsWith("https://api.twitterapi.io/")) {
-      return Response.json({ tweets: gonderiler });
+      if (!api) throw new Error("twitterapi.io çağrılmamalıydı");
+      return Response.json(api);
+    }
+    if (url === "https://r.jina.ai/https://x.com/bhd1903") {
+      if (!html) throw new Error("r.jina.ai çağrılmamalıydı");
+      return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
     }
     if (url.startsWith("https://pbs.twimg.com/media/")) {
       assert.match(url, /name=medium/, "görsel orta boy istenmeli");
-      return new Response(new Uint8Array([0xff, 0xd8, 0xff]), {
-        headers: { "content-type": "image/jpeg" },
+      const png = url.includes("format=png");
+      return new Response(new Uint8Array(png ? [137, 80, 78, 71] : [0xff, 0xd8, 0xff]), {
+        headers: { "content-type": png ? "image/png" : "image/jpeg" },
       });
     }
     throw new Error(`beklenmeyen adres: ${url}`);
@@ -84,18 +100,17 @@ function sahteFetch(cagrilar) {
 }
 
 test("sahte API yanıtından üç kart yazar", async () => {
-  await mkdir(path.join(kok, "public", "assets", "x"), { recursive: true });
-  await writeFile(path.join(kok, "public", "index.html"), HTML);
-  await writeFile(path.join(kok, "public", "assets", "x", "eski.jpg"), "eski");
+  const proje = await projeKoku("api");
+  await writeFile(path.join(proje, "public", "assets", "x", "eski.jpg"), "eski");
 
   const cagrilar = [];
   const sonuc = await kartlariYenile({
-    kok,
+    kok: proje,
     anahtar: "test-anahtar",
-    al: sahteFetch(cagrilar),
+    al: sahteFetch(cagrilar, { api: { tweets: gonderiler } }),
   });
 
-  const html = await readFile(path.join(kok, "public", "index.html"), "utf8");
+  const html = await htmlOku(proje);
 
   // Yalnızca en yeni üç gönderi, en yeniden eskiye sıralı.
   assert.equal(sonuc.gonderiler.length, 3);
@@ -120,7 +135,7 @@ test("sahte API yanıtından üç kart yazar", async () => {
   assert.equal(html.includes("10 Aralık 2026"), true);
 
   // Görsel: orta boy, kimlik adıyla dosyaya yazılır; eski görsel silinir.
-  const dosyalar = await readdir(path.join(kok, "public", "assets", "x"));
+  const dosyalar = await readdir(path.join(proje, "public", "assets", "x"));
   assert.deepEqual(dosyalar, ["1900000000000000002.jpg"]);
   assert.equal(html.includes("/assets/x/1900000000000000002.jpg"), true);
   assert.equal((html.match(/x-kart__gorsel/g) || []).length, 1);
@@ -180,35 +195,16 @@ const jinaHtml = `
 </div>
 `;
 
-/** r.jina.ai HTML'ini ve görselleri sahte yanıtlarla karşılar. */
-function jinaFetch(cagrilar) {
-  return async (adres, secenekler) => {
-    const url = String(adres);
-    cagrilar.push({ url, secenekler });
-    if (url === "https://r.jina.ai/https://x.com/bhd1903") {
-      return new Response(jinaHtml, {
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
-    }
-    if (url.startsWith("https://pbs.twimg.com/media/")) {
-      assert.match(url, /name=medium/, "görsel orta boy istenmeli");
-      const png = url.includes("format=png");
-      return new Response(new Uint8Array([137, 80, 78, 71]), {
-        headers: { "content-type": png ? "image/png" : "image/jpeg" },
-      });
-    }
-    throw new Error(`beklenmeyen adres: ${url}`);
-  };
-}
-
 test("r.jina.ai HTML'inden kimlik, metin ve görsel adresini çıkarır", async () => {
-  const jinaKok = path.join(kok, "jina");
-  await mkdir(path.join(jinaKok, "public", "assets", "x"), { recursive: true });
-  await writeFile(path.join(jinaKok, "public", "index.html"), HTML);
+  const proje = await projeKoku("jina");
 
   const cagrilar = [];
-  const sonuc = await kartlariYenile({ kok: jinaKok, anahtar: "", al: jinaFetch(cagrilar) });
-  const html = await readFile(path.join(jinaKok, "public", "index.html"), "utf8");
+  const sonuc = await kartlariYenile({
+    kok: proje,
+    anahtar: "",
+    al: sahteFetch(cagrilar, { html: jinaHtml }),
+  });
+  const html = await htmlOku(proje);
 
   // Kimlikler HTML sırasında, tekrarlar ve dördüncü gönderi atlanarak okunur.
   assert.deepEqual(
@@ -236,7 +232,7 @@ test("r.jina.ai HTML'inden kimlik, metin ve görsel adresini çıkarır", async 
     "https://pbs.twimg.com/media/GaBcD1?format=jpg&name=medium",
   );
   assert.equal(sonuc.gonderiler[2].gorsel, "");
-  assert.deepEqual(await readdir(path.join(jinaKok, "public", "assets", "x")), [
+  assert.deepEqual(await readdir(path.join(proje, "public", "assets", "x")), [
     "2130049582096585149.png",
     "2130049582096585150.jpg",
   ]);
@@ -254,16 +250,16 @@ test("r.jina.ai HTML'inden kimlik, metin ve görsel adresini çıkarır", async 
 });
 
 test("işaretler yoksa hata verir ve dosyayı bozmaz", async () => {
-  const bosKok = path.join(kok, "isaretsiz");
-  await mkdir(path.join(bosKok, "public"), { recursive: true });
-  await writeFile(path.join(bosKok, "public", "index.html"), "<html><body>düz sayfa</body></html>");
+  const duz = "<html><body>düz sayfa</body></html>";
+  const proje = await projeKoku("isaretsiz", duz);
 
   await assert.rejects(
-    kartlariYenile({ kok: bosKok, anahtar: "test-anahtar", al: sahteFetch([]) }),
+    kartlariYenile({
+      kok: proje,
+      anahtar: "test-anahtar",
+      al: sahteFetch([], { api: { tweets: gonderiler } }),
+    }),
     /işaretleri bulunamadı/,
   );
-  assert.equal(
-    await readFile(path.join(bosKok, "public", "index.html"), "utf8"),
-    "<html><body>düz sayfa</body></html>",
-  );
+  assert.equal(await htmlOku(proje), duz);
 });
