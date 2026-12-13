@@ -152,6 +152,61 @@ test("sahte API yanıtından üç kart yazar", async () => {
   assert.equal(apiCagrisi.url.includes(encodeURIComponent("from:bhd1903")), true);
 });
 
+test("anahtar hata verince sıradaki anahtarla devam eder", async () => {
+  const proje = await projeKoku("yedek");
+  const cagrilar = [];
+  const al = async (adres, secenekler) => {
+    const url = String(adres);
+    cagrilar.push({ url, secenekler });
+    if (url.startsWith("https://api.twitterapi.io/")) {
+      // İlk anahtar yetkisiz; ikincisi doğru yanıtı verir.
+      if (secenekler.headers["X-API-Key"] === "olu-anahtar") {
+        return new Response("{}", { status: 401 });
+      }
+      return Response.json({ tweets: gonderiler });
+    }
+    if (url.startsWith("https://pbs.twimg.com/media/")) {
+      assert.match(url, /name=medium/);
+      return new Response(new Uint8Array([0xff, 0xd8, 0xff]), {
+        headers: { "content-type": "image/jpeg" },
+      });
+    }
+    throw new Error(`beklenmeyen adres: ${url}`);
+  };
+
+  const sonuc = await kartlariYenile({
+    kok: proje,
+    anahtarlar: ["olu-anahtar", "saglam-anahtar"],
+    al,
+  });
+
+  // İki anahtar da denendi; kartlar ikinci anahtarın yanıtından yazıldı.
+  const apiCagrilari = cagrilar.filter((c) => c.url.startsWith("https://api.twitterapi.io/"));
+  assert.deepEqual(
+    apiCagrilari.map((c) => c.secenekler.headers["X-API-Key"]),
+    ["olu-anahtar", "saglam-anahtar"],
+  );
+  assert.equal(sonuc.gonderiler.length, 3);
+  const html = await htmlOku(proje);
+  assert.equal(html.includes("1900000000000000005"), true);
+  assert.equal(html.includes("eski kart"), false);
+});
+
+test("tüm anahtarlar hata verirse son hatayı bildirir", async () => {
+  const proje = await projeKoku("tumu-olu");
+  const al = async (adres, secenekler) => {
+    assert.equal(String(adres).startsWith("https://api.twitterapi.io/"), true);
+    assert.equal(secenekler.headers["X-API-Key"], "olu-anahtar");
+    return new Response("{}", { status: 401 });
+  };
+
+  await assert.rejects(
+    kartlariYenile({ kok: proje, anahtarlar: ["olu-anahtar", "olu-anahtar"], al }),
+    /twitterapi\.io 401/,
+  );
+  assert.equal(await htmlOku(proje), HTML);
+});
+
 /* r.jina.ai yedeği: anahtar yokken okunan profil sayfasının HTML'i. */
 const jinaHtml = `
 <div class="timeline">

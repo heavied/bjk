@@ -10,8 +10,10 @@
  *   node scripts/x-kartlari-yenile.mjs
  *
  * Kaynak sırası:
- *   1. TWITTERAPI_KEY (ortam değişkeni veya .dev.vars) varsa twitterapi.io
- *   2. Anahtar yoksa r.jina.ai üzerinden herkese açık profil sayfası
+ *   1. TWITTERAPI_KEY, TWITTERAPI_KEY_2, TWITTERAPI_KEY_3 (ortam değişkeni veya
+ *      .dev.vars) tanımlıysa twitterapi.io. Anahtarlar sırayla denenir; biri hata
+ *      verirse sonrakine geçilir.
+ *   2. Hiçbir anahtar yoksa r.jina.ai üzerinden herkese açık profil sayfası
  */
 
 import { readFile, writeFile, mkdir, readdir, unlink } from "node:fs/promises";
@@ -23,48 +25,87 @@ const KULLANICI = "bhd1903";
 const BASLA = "<!-- x-kartlari:basla -->";
 const BITIR = "<!-- x-kartlari:bitir -->";
 
-/** Anahtarı ortamdan, yoksa .dev.vars dosyasından okur. */
-async function anahtarBul() {
-  if (process.env.TWITTERAPI_KEY) return process.env.TWITTERAPI_KEY.trim();
+const ANAHTAR_ADLARI = ["TWITTERAPI_KEY", "TWITTERAPI_KEY_2", "TWITTERAPI_KEY_3"];
+
+/** Boş ve tekrar eden anahtarları atar. */
+function tekrarsiz(liste) {
+  const gorulen = new Set();
+  const sonuc = [];
+  for (const ham of liste) {
+    const anahtar = String(ham || "").trim();
+    if (anahtar && !gorulen.has(anahtar)) {
+      gorulen.add(anahtar);
+      sonuc.push(anahtar);
+    }
+  }
+  return sonuc;
+}
+
+/** Anahtarları ortamdan, yoksa .dev.vars dosyasından okur. */
+async function anahtarlariBul() {
+  const ortamdan = ANAHTAR_ADLARI.map((ad) => process.env[ad]);
+  if (tekrarsiz(ortamdan).length) return tekrarsiz(ortamdan);
   try {
     const satirlar = (await readFile(path.join(KOK, ".dev.vars"), "utf8")).split("\n");
-    const satir = satirlar.find((s) => s.startsWith("TWITTERAPI_KEY="));
-    return satir ? satir.slice("TWITTERAPI_KEY=".length).trim() : "";
+    const dosyadan = ANAHTAR_ADLARI.map((ad) => {
+      const satir = satirlar.find((s) => s.startsWith(`${ad}=`));
+      return satir ? satir.slice(ad.length + 1) : "";
+    });
+    return tekrarsiz(dosyadan);
   } catch {
-    return "";
+    return [];
   }
 }
 
-/** twitterapi.io aramasıyla en yeni gönderileri okur (yeniden paylaşımlar hariç). */
-async function apiGonderileri(anahtar, al) {
+/**
+ * twitterapi.io aramasıyla en yeni gönderileri okur (yeniden paylaşımlar hariç).
+ * Anahtarları sırayla dener; biri hata verirse sonrakine geçer.
+ */
+async function apiGonderileri(anahtarlar, al) {
   const adres =
     "https://api.twitterapi.io/twitter/tweet/advanced_search?query=" +
     encodeURIComponent(`from:${KULLANICI}`) +
     "&queryType=Latest";
-  const yanit = await al(adres, {
-    headers: { "X-API-Key": anahtar, accept: "application/json" },
-  });
-  if (!yanit.ok) throw new Error(`twitterapi.io ${yanit.status}`);
-  const govde = await yanit.json();
-  const liste = (govde?.tweets || govde?.data?.tweets || []).filter(
-    (t) => !t.isRetweet && !t.retweeted_tweet,
-  );
-  if (!liste.length) throw new Error("twitterapi.io boş liste döndü");
-  liste.sort((a, b) => {
-    const ida = String(a.id || "");
-    const idb = String(b.id || "");
-    return idb.length - ida.length || idb.localeCompare(ida);
-  });
-  return liste.slice(0, 3).map((t) => {
-    const medya = t.extendedEntities?.media || t.media || [];
-    return {
-      kimlik: String(t.id || ""),
-      metin: metinTemizle(t),
-      tarih: t.createdAt ? new Date(t.createdAt) : kimliktenTarih(String(t.id || "")),
-      adres: String(t.url || `https://x.com/${KULLANICI}/status/${t.id}`),
-      gorsel: medya.length ? String(medya[0].media_url_https || medya[0].media_url || "") : "",
-    };
-  });
+  let sonHata = new Error("twitterapi.io anahtarı tanımlı değil");
+
+  for (const anahtar of anahtarlar) {
+    try {
+      const yanit = await al(adres, {
+        headers: { "X-API-Key": anahtar, accept: "application/json" },
+      });
+      if (!yanit.ok) {
+        sonHata = new Error(`twitterapi.io ${yanit.status}`);
+        continue;
+      }
+      const govde = await yanit.json();
+      const liste = (govde?.tweets || govde?.data?.tweets || []).filter(
+        (t) => !t.isRetweet && !t.retweeted_tweet,
+      );
+      if (!liste.length) {
+        sonHata = new Error("twitterapi.io boş liste döndü");
+        continue;
+      }
+      liste.sort((a, b) => {
+        const ida = String(a.id || "");
+        const idb = String(b.id || "");
+        return idb.length - ida.length || idb.localeCompare(ida);
+      });
+      return liste.slice(0, 3).map((t) => {
+        const medya = t.extendedEntities?.media || t.media || [];
+        return {
+          kimlik: String(t.id || ""),
+          metin: metinTemizle(t),
+          tarih: t.createdAt ? new Date(t.createdAt) : kimliktenTarih(String(t.id || "")),
+          adres: String(t.url || `https://x.com/${KULLANICI}/status/${t.id}`),
+          gorsel: medya.length ? String(medya[0].media_url_https || medya[0].media_url || "") : "",
+        };
+      });
+    } catch (hata) {
+      sonHata = hata;
+    }
+  }
+
+  throw sonHata;
 }
 
 /** Gönderi metnini sondaki bağlantıdan temizler. */
@@ -203,8 +244,9 @@ async function eskiGorselleriTemizle(kullanilanlar, klasor) {
 }
 
 /**
- * Kartları yeniler. ayar: { kok, anahtar, al }.
+ * Kartları yeniler. ayar: { kok, anahtarlar, anahtar, al }.
  * kok: proje kökü (varsayılan: bu betiğin kökü), al: fetch yerine kullanılacak işlev.
+ * anahtarlar: sırayla denenecek anahtarlar; verilmezse ortamdan okunur.
  */
 export async function kartlariYenile(ayar = {}) {
   const kok = path.resolve(ayar.kok || KOK);
@@ -212,9 +254,13 @@ export async function kartlariYenile(ayar = {}) {
   const htmlYolu = path.join(kok, "public", "index.html");
   const gorselKlasoru = path.join(kok, "public", "assets", "x");
 
-  const anahtar = ayar.anahtar ?? (await anahtarBul());
-  const gonderiler = anahtar ? await apiGonderileri(anahtar, al) : await jinaGonderileri(al);
-  console.log(`Kaynak: ${anahtar ? "twitterapi.io" : "r.jina.ai"}`);
+  const anahtarlar =
+    ayar.anahtarlar ??
+    (ayar.anahtar !== undefined ? tekrarsiz([ayar.anahtar]) : await anahtarlariBul());
+  const gonderiler = anahtarlar.length
+    ? await apiGonderileri(anahtarlar, al)
+    : await jinaGonderileri(al);
+  console.log(`Kaynak: ${anahtarlar.length ? "twitterapi.io" : "r.jina.ai"}`);
 
   await mkdir(gorselKlasoru, { recursive: true });
   const kartlar = [];
