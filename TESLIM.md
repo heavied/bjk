@@ -98,7 +98,7 @@ npx wrangler deploy
 | X görselleri | Kart görselleri `/api/x-gorsel?u=…` üzerinden gelir. Worker yalnızca `pbs.twimg.com/media` adreslerine izin verir ve görseli bir hafta önbelleğe alır. |
 | X kartlarını yenileme | `npm run x:kartlar` (`scripts/x-kartlari-yenile.mjs`). Son üç gönderiyi ve görselleri çeker, `public/index.html` içindeki kartları “x-kartlari:basla” / “x-kartlari:bitir” işaretleri arasında yeniden yazar. `TWITTERAPI_KEY` varsa twitterapi.io'yu, yoksa r.jina.ai'yi kullanır. |
 | Üyelik formu bağlantıları | `public/uyelik.html` (indirme dosya kimliği `1JFKRL15qXffGkte55xG3NtY8Zn_0Cb7Y`) |
-| KVKK aydınlatma metni | `public/uyelik.html` içindeki “Kişisel veriler” bilgi kutusu (onaylı metin gelince değiştirilecek) |
+| KVKK aydınlatma metni | `public/kvkk.html` (`/kvkk` sayfası). Taslaktır; yayına almadan önce dernek avukatı onaylamalıdır. |
 | Hakkımızda hizası | 900 px altında `.kapi .metin` ve `.kapi .hakkimizda-gorsel` en fazla `35rem`. 768 px ölçümü: ikisi de sol 38 px, 560 px genişlik. |
 
 ## 6. Üyelik formu: indir ve yükle (Google Drive)
@@ -107,6 +107,7 @@ npx wrangler deploy
 - 1. adım “Formu indirin”: düğme, derneğin Google Drive dosyasını indirir (yaklaşık 11 KB, “ÜYELİK BAŞVURU FORMU UDF.udf”). İndirme başlamazsa “dosyayı Google Drive'da açın” bağlantısı görünür.
 - 2. adım “Formu yükleyin”: dosya seçilir, “Formu yükle” düğmesi `/api/uyelik-formu` ucuna gönderir. Dosya Worker'da saklanmaz; base64 olarak Apps Script aktarımına iletilir ve Drive klasörüne yazılır.
 - 2. adımda zorunlu KVKK onay kutusu vardır. Onay verilmezse form gönderilmez; sunucu da `kvkk=1` alanı olmayan isteği 400 ve `onay-yok` koduyla reddeder. Aydınlatma metni `/kvkk` sayfasındadır.
+- **Avukat onayı gerekir:** KVKK metni taslaktır. Metin değiştirildiğinde yayına almadan önce dernek avukatı onaylamalıdır. Şu anki canlı metin de bu onaydan geçmemiştir.
 - Kabul edilen türler: `udf`, `pdf`, `doc`, `docx`; en fazla 12 MB. İstemci ve sunucu aynı sınırları uygular.
 - Sunucu dosya adını kendisi üretir: `uyelik-YYYY-AA-GG-HHMM-xxx.<uzantı>`. Başvuru sahibinin adı dosya adına yazılmaz.
 - Başarı durumunda form gizlenir; “Form alındı” paneli dosya adı ve tarihle görünür. Hata durumunda Türkçe mesaj gösterilir.
