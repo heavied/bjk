@@ -321,7 +321,7 @@ const xYakala = (yanitla) => {
   globalThis.fetch = async (adres, secenekler) => {
     if (String(adres).includes("api.twitterapi.io")) {
       cagrilar.push({ adres: String(adres), secenekler });
-      return yanitla();
+      return yanitla(secenekler);
     }
     return gercekFetch(adres, secenekler);
   };
@@ -359,6 +359,7 @@ test("X akışı son üç özgün gönderiyi t.co bağlantısı olmadan döner",
   try {
     const yanit = await worker.fetch(istek("/api/x-akis"), xAyarliEnv(), ctx);
     assert.equal(yanit.status, 200);
+    assert.match(yanit.headers.get("cache-control"), /max-age=21600/);
     const veri = await yanit.json();
     assert.equal(veri.ok, true);
     assert.equal(veri.gonderiler.length, 3);
@@ -391,6 +392,36 @@ test("twitterapi.io hata verince X akışı 502 döner", async () => {
     const yanit = await worker.fetch(istek("/api/x-akis"), xAyarliEnv(), ctx);
     assert.equal(yanit.status, 502);
     assert.equal((await yanit.json()).ok, false);
+  } finally {
+    yaka.geri();
+  }
+});
+
+test("ilk anahtar hata verirse sıradaki anahtar denenir", async () => {
+  const kullanilan = [];
+  const yaka = xYakala((secenekler) => {
+    kullanilan.push(secenekler.headers["X-API-Key"]);
+    if (kullanilan.length === 1) return new Response("yetkisiz", { status: 401 });
+    return new Response(
+      JSON.stringify({ status: "success", tweets: [xGonderi("2130049582096585141", "Yedek anahtar.")] }),
+      { status: 200, headers: { "content-type": "application/json" } },
+    );
+  });
+
+  try {
+    const yanit = await worker.fetch(
+      istek("/api/x-akis"),
+      { ASSETS, TWITTERAPI_KEY: "birinci-anahtar", TWITTERAPI_KEY_2: "ikinci-anahtar" },
+      ctx,
+    );
+    assert.equal(yanit.status, 200);
+    const veri = await yanit.json();
+    assert.equal(veri.gonderiler.length, 1);
+
+    // İlk anahtar 401 aldı, ikinciyle devam edildi.
+    assert.equal(kullanilan.length, 2);
+    assert.notEqual(kullanilan[0], kullanilan[1]);
+    assert.deepEqual(new Set(kullanilan), new Set(["birinci-anahtar", "ikinci-anahtar"]));
   } finally {
     yaka.geri();
   }

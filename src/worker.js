@@ -115,15 +115,41 @@ async function uyelikDurumu(env) {
 /* ------------------------------------------------------------------ */
 
 const X_KULLANICI = "bhd1903";
-const X_ONBELLEK_SANIYE = 1800;
+const X_ONBELLEK_SANIYE = 6 * 60 * 60;
 
-/** Son üç gönderiyi okur; 30 dakika önbellekte tutar. */
+/* Birden çok anahtar tanımlanabilir; biri hata verirse sıradaki denenir. */
+const X_ANAHTAR_ADLARI = ["TWITTERAPI_KEY", "TWITTERAPI_KEY_2", "TWITTERAPI_KEY_3"];
+let xAnahtarSirasi = 0;
+
+/** Tanımlı ve boş olmayan anahtarları, tekrarsız olarak döndürür. */
+function xAnahtarlari(env) {
+  const gorulen = new Set();
+  const liste = [];
+  for (const ad of X_ANAHTAR_ADLARI) {
+    const anahtar = String(env[ad] || "").trim();
+    if (anahtar && !gorulen.has(anahtar)) {
+      gorulen.add(anahtar);
+      liste.push(anahtar);
+    }
+  }
+  return liste;
+}
+
+/** Her istekte farklı anahtardan başlar; yük anahtarlara dağıtılır. */
+function xAnahtarSirasiBaslat(anahtarlar) {
+  const bas = xAnahtarSirasi++ % anahtarlar.length;
+  return anahtarlar.slice(bas).concat(anahtarlar.slice(0, bas));
+}
+
+/** Son üç gönderiyi okur; 6 saat önbellekte tutar (maliyet düşsün, kartlar yine kendiliğinden tazelensin). */
 async function xAkis(env) {
-  if (!env.TWITTERAPI_KEY) {
+  const anahtarlar = xAnahtarlari(env);
+  if (!anahtarlar.length) {
     return jsonCevap({ ok: false, mesaj: "X akışı yapılandırılmadı." }, 503);
   }
 
-  const anahtar = new Request(`https://bhd-site.internal/x-akis/${X_KULLANICI}`);
+  /* Sürüm damgası: önbellek süresi değişince eski kayıt kullanılmasın. */
+  const anahtar = new Request(`https://bhd-site.internal/x-akis/${X_KULLANICI}?v=2`);
   const onbellek =
     typeof caches !== "undefined" && caches.default ? caches.default : null;
   if (onbellek) {
@@ -136,7 +162,9 @@ async function xAkis(env) {
   }
 
   try {
-    const gonderiler = (await apiGonderileri(env.TWITTERAPI_KEY)).slice(0, 3).map(xGonderi);
+    const gonderiler = (await apiGonderileri(xAnahtarSirasiBaslat(anahtarlar)))
+      .slice(0, 3)
+      .map(xGonderi);
 
     const cevap = new Response(
       JSON.stringify({ ok: true, gonderiler }),
@@ -165,25 +193,41 @@ async function xAkis(env) {
   }
 }
 
-/** twitterapi.io aramasıyla en yeni gönderileri okur (yeniden paylaşımlar hariç). */
-async function apiGonderileri(anahtar) {
+/**
+ * twitterapi.io aramasıyla en yeni gönderileri okur (yeniden paylaşımlar hariç).
+ * Anahtarları sırayla dener; biri hata verirse sonrakine geçer.
+ */
+async function apiGonderileri(anahtarlar) {
   const adres =
     "https://api.twitterapi.io/twitter/tweet/advanced_search?query=" +
     encodeURIComponent(`from:${X_KULLANICI}`) +
     "&queryType=Latest";
-  const yanit = await fetch(adres, {
-    headers: { "X-API-Key": anahtar, accept: "application/json" },
-    signal: AbortSignal.timeout(8000),
-  });
-  const veri = await yanit.json().catch(() => null);
-  const liste = veri && Array.isArray(veri.tweets) ? veri.tweets : [];
-  const ozgun = liste.filter((t) => !t.isRetweet && !t.retweeted_tweet);
-  if (!yanit.ok || !ozgun.length) throw new Error("x-" + yanit.status);
-  return ozgun.sort((a, b) => {
-    const ida = String(a.id || "");
-    const idb = String(b.id || "");
-    return idb.length - ida.length || idb.localeCompare(ida);
-  });
+  let sonDurum = 0;
+  let agHatasi = false;
+
+  for (const anahtar of anahtarlar) {
+    try {
+      const yanit = await fetch(adres, {
+        headers: { "X-API-Key": anahtar, accept: "application/json" },
+        signal: AbortSignal.timeout(8000),
+      });
+      const veri = await yanit.json().catch(() => null);
+      const liste = veri && Array.isArray(veri.tweets) ? veri.tweets : [];
+      const ozgun = liste.filter((t) => !t.isRetweet && !t.retweeted_tweet);
+      if (yanit.ok && ozgun.length) {
+        return ozgun.sort((a, b) => {
+          const ida = String(a.id || "");
+          const idb = String(b.id || "");
+          return idb.length - ida.length || idb.localeCompare(ida);
+        });
+      }
+      sonDurum = yanit.status;
+    } catch {
+      agHatasi = true;
+    }
+  }
+
+  throw new Error(agHatasi ? "x-ag" : "x-" + sonDurum);
 }
 
 const X_GORSEL_ONBELLEK_SANIYE = 7 * 24 * 60 * 60;
