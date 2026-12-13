@@ -28,6 +28,10 @@ export default {
         if (request.method !== "GET") return yontemIzinliDegil("GET");
         return await xAkis(env);
       }
+      if (url.pathname === "/api/x-gorsel") {
+        if (request.method !== "GET") return yontemIzinliDegil("GET");
+        return await xGorsel(request);
+      }
       if (url.pathname.startsWith("/api/")) {
         return jsonCevap({ ok: false, mesaj: "Uç nokta bulunamadı." }, 404);
       }
@@ -182,6 +186,76 @@ async function apiGonderileri(anahtar) {
   });
 }
 
+const X_GORSEL_ONBELLEK_SANIYE = 7 * 24 * 60 * 60;
+
+/**
+ * X görselini worker üzerinden sunar. Yalnızca pbs.twimg.com/media adreslerine
+ * izin verir; sonucu bir hafta önbelleğe alır.
+ */
+async function xGorsel(request) {
+  const ham = new URL(request.url).searchParams.get("u") || "";
+  let adres;
+  try {
+    adres = new URL(ham);
+  } catch {
+    return new Response("Geçersiz adres.", { status: 400 });
+  }
+  if (
+    adres.protocol !== "https:" ||
+    adres.hostname !== "pbs.twimg.com" ||
+    !adres.pathname.startsWith("/media/")
+  ) {
+    return new Response("İzin verilmeyen adres.", { status: 400 });
+  }
+  adres.searchParams.set("name", "medium");
+  const hedef = adres.toString();
+
+  const onbellek =
+    typeof caches !== "undefined" && caches.default ? caches.default : null;
+  const anahtar = new Request(
+    `https://bhd-site.internal/x-gorsel/${encodeURIComponent(hedef)}`,
+  );
+  if (onbellek) {
+    try {
+      const hazir = await onbellek.match(anahtar);
+      if (hazir) return hazir;
+    } catch (hata) {
+      console.error("x-gorsel-onbellek-okunamadi", hata && hata.name ? hata.name : "bilinmeyen");
+    }
+  }
+
+  try {
+    const yanit = await fetch(hedef, {
+      headers: { accept: "image/*" },
+      signal: AbortSignal.timeout(8000),
+    });
+    const tur = yanit.headers.get("content-type") || "";
+    if (!yanit.ok || !tur.startsWith("image/")) throw new Error("gorsel-" + yanit.status);
+
+    const cevap = new Response(yanit.body, {
+      headers: {
+        "content-type": tur,
+        "cache-control": `public, max-age=${X_GORSEL_ONBELLEK_SANIYE}, immutable`,
+        "x-content-type-options": "nosniff",
+      },
+    });
+    if (onbellek) {
+      try {
+        await onbellek.put(anahtar, cevap.clone());
+      } catch (hata) {
+        console.error("x-gorsel-onbellek-yazilamadi", hata && hata.name ? hata.name : "bilinmeyen");
+      }
+    }
+    return cevap;
+  } catch (hata) {
+    console.error(
+      "x-gorsel-hatasi",
+      hata && hata.message ? String(hata.message).slice(0, 80) : "bilinmeyen",
+    );
+    return new Response("Görsel alınamadı.", { status: 502 });
+  }
+}
+
 /** API yanıtındaki gönderiyi sayfaya uygun sade bir biçime çevirir. */
 function xGonderi(gonderi) {
   const m = gonderi || {};
@@ -193,12 +267,13 @@ function xGonderi(gonderi) {
         : [];
   const ilk = medya.length ? medya[0] : null;
   const gorsel = ilk ? ilk.media_url_https || ilk.media_url || "" : "";
+  const tam = buyukGorsel(gorsel);
   return {
     kimlik: String(m.id || ""),
     metin: xMetin(m),
     tarih: String(m.createdAt || ""),
     adres: String(m.url || (m.id ? `https://x.com/${X_KULLANICI}/status/${m.id}` : `https://x.com/${X_KULLANICI}`)),
-    gorsel: buyukGorsel(gorsel),
+    gorsel: tam ? `/api/x-gorsel?u=${encodeURIComponent(tam)}` : "",
   };
 }
 

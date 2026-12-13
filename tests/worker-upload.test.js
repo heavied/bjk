@@ -351,7 +351,10 @@ test("X akışı son üç özgün gönderiyi t.co bağlantısı olmadan döner",
     );
     assert.equal(veri.gonderiler[0].metin, "İkinci gönderi.");
     assert.ok(veri.gonderiler.every((g) => !g.metin.includes("t.co")));
-    assert.equal(veri.gonderiler[0].gorsel, "https://pbs.twimg.com/media/AAA.jpg?name=large");
+    assert.equal(
+      veri.gonderiler[0].gorsel,
+      "/api/x-gorsel?u=" + encodeURIComponent("https://pbs.twimg.com/media/AAA.jpg?name=large"),
+    );
     assert.equal(veri.gonderiler[1].gorsel, "");
     assert.equal(yaka.cagrilar.length, 1);
     assert.match(
@@ -373,5 +376,50 @@ test("twitterapi.io hata verince X akışı 502 döner", async () => {
     assert.equal((await yanit.json()).ok, false);
   } finally {
     yaka.geri();
+  }
+});
+
+test("TWITTERAPI_KEY yokken X akışı 503 döner", async () => {
+  const yanit = await worker.fetch(istek("/api/x-akis"), { ASSETS }, ctx);
+  assert.equal(yanit.status, 503);
+  const veri = await yanit.json();
+  assert.equal(veri.ok, false);
+  assert.equal(veri.mesaj, "X akışı yapılandırılmadı.");
+});
+
+test("X görseli yalnızca pbs.twimg.com'dan geçirilir ve önbelleğe alınır", async () => {
+  const gercekFetch = globalThis.fetch;
+  const cagrilar = [];
+  globalThis.fetch = async (adres, secenekler) => {
+    if (String(adres).includes("pbs.twimg.com")) {
+      cagrilar.push(String(adres));
+      return new Response(new Uint8Array([1, 2, 3]), {
+        status: 200,
+        headers: { "content-type": "image/jpeg" },
+      });
+    }
+    return gercekFetch(adres, secenekler);
+  };
+
+  try {
+    const kotu = await worker.fetch(
+      istek("/api/x-gorsel?u=" + encodeURIComponent("https://example.com/a.jpg")),
+      { ASSETS },
+      ctx,
+    );
+    assert.equal(kotu.status, 400);
+
+    const iyi = await worker.fetch(
+      istek("/api/x-gorsel?u=" + encodeURIComponent("https://pbs.twimg.com/media/AAA.jpg")),
+      { ASSETS },
+      ctx,
+    );
+    assert.equal(iyi.status, 200);
+    assert.equal(iyi.headers.get("content-type"), "image/jpeg");
+    assert.match(iyi.headers.get("cache-control"), /max-age=604800/);
+    assert.equal(cagrilar.length, 1);
+    assert.match(cagrilar[0], /name=medium/);
+  } finally {
+    globalThis.fetch = gercekFetch;
   }
 });

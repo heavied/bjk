@@ -95,6 +95,7 @@ npx wrangler deploy
 | X hesabı | `x.com/bhd1903` — ana sayfadaki İletişim bölümünde bağlantı olarak yer alır. |
 | Instagram hesabı | `instagram.com/besiktaslihukukculardernegibhd` — ana sayfadaki İletişim bölümünde X'in yanında yer alır. |
 | X akışı | `#x` bölümü. Sayfa açılınca `public/app.js` `/api/x-akis` ucundan son üç gönderiyi ister; Worker twitterapi.io'dan okur ve 30 dakika önbellekle cevap verir. Anahtar `TWITTERAPI_KEY` sırrındadır; yoksa uç 503 döner. Akış alınamazsa `public/index.html` içindeki sabit kartlar görünür. |
+| X görselleri | Kart görselleri `/api/x-gorsel?u=…` üzerinden gelir. Worker yalnızca `pbs.twimg.com/media` adreslerine izin verir ve görseli bir hafta önbelleğe alır. |
 | X kartlarını yenileme | `npm run x:kartlar` (`scripts/x-kartlari-yenile.mjs`). Son üç gönderiyi ve görselleri çeker, `public/index.html` içindeki kartları “x-kartlari:basla” / “x-kartlari:bitir” işaretleri arasında yeniden yazar. `TWITTERAPI_KEY` varsa twitterapi.io'yu, yoksa r.jina.ai'yi kullanır. |
 | Üyelik formu bağlantıları | `public/uyelik.html` (indirme dosya kimliği `1JFKRL15qXffGkte55xG3NtY8Zn_0Cb7Y`) |
 | KVKK aydınlatma metni | `public/uyelik.html` içindeki “Kişisel veriler” bilgi kutusu (onaylı metin gelince değiştirilecek) |
