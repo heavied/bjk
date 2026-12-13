@@ -20,6 +20,7 @@
     var yuklemeSonucu = $("[data-yukleme-basari]");
     var yuklemeOzeti = $("[data-yukleme-ozet]", yuklemeSonucu);
     var yuklemeGirdisi = $("#uyelikDosya");
+    var kvkkOnayi = $("#kvkkOnay");
     var yuklemeYeniden = $("[data-yukle-yeni]");
     var yuklemeKapali = $("[data-yukleme-kapali]");
     var yuklemeRiski = $("[data-yukleme-risk]");
@@ -104,12 +105,18 @@
         yuklemeUyar("Dosya 12 MB'tan büyük olamaz.");
         return;
       }
+      if (kvkkOnayi && !kvkkOnayi.checked) {
+        yuklemeUyar("Formu göndermek için KVKK aydınlatma metnini kabul edin.");
+        kvkkOnayi.focus();
+        return;
+      }
 
       yuklemeUyar("");
       yuklemeDugmeDurumu(true, "Yükleniyor…");
 
       var govde = new FormData();
       govde.append("dosya", dosya, dosya.name);
+      govde.append("kvkk", "1");
 
       fetch("/api/uyelik-formu", { method: "POST", body: govde })
         .then(function (yanit) {

@@ -724,6 +724,30 @@ textarea:focus{
 .kapi .alan__ipucu {
   color: var(--soluk);
 }
+.kapi .alan--onay {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.kapi .alan--onay input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--kirmizi);
+}
+.kapi .alan--onay label {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.5;
+  text-transform: none;
+  color: #d5d5da;
+}
+.kapi #kvkkOnay-not a {
+  color: #fff;
+}
 .kapi .kucuk-not {
   color: var(--soluk) !important;
 }

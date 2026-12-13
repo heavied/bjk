@@ -106,6 +106,7 @@ npx wrangler deploy
 - Form sayfası `/uyelik`tir; ana sayfadaki üyelik çağrısı ve menü bağlantıları bu sayfaya gider.
 - 1. adım “Formu indirin”: düğme, derneğin Google Drive dosyasını indirir (yaklaşık 11 KB, “ÜYELİK BAŞVURU FORMU UDF.udf”). İndirme başlamazsa “dosyayı Google Drive'da açın” bağlantısı görünür.
 - 2. adım “Formu yükleyin”: dosya seçilir, “Formu yükle” düğmesi `/api/uyelik-formu` ucuna gönderir. Dosya Worker'da saklanmaz; base64 olarak Apps Script aktarımına iletilir ve Drive klasörüne yazılır.
+- 2. adımda zorunlu KVKK onay kutusu vardır. Onay verilmezse form gönderilmez; sunucu da `kvkk=1` alanı olmayan isteği 400 ve `onay-yok` koduyla reddeder. Aydınlatma metni `/kvkk` sayfasındadır.
 - Kabul edilen türler: `udf`, `pdf`, `doc`, `docx`; en fazla 12 MB. İstemci ve sunucu aynı sınırları uygular.
 - Sunucu dosya adını kendisi üretir: `uyelik-YYYY-AA-GG-HHMM-xxx.<uzantı>`. Başvuru sahibinin adı dosya adına yazılmaz.
 - Başarı durumunda form gizlenir; “Form alındı” paneli dosya adı ve tarihle görünür. Hata durumunda Türkçe mesaj gösterilir.

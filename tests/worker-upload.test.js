@@ -66,9 +66,10 @@ const ayarliEnv = () => ({
 
 const istek = (yol, secenekler) => new Request("https://site.example" + yol, secenekler);
 
-const pdfFormu = (bayt = 8) => {
+const pdfFormu = (bayt = 8, kvkkOnayi = true) => {
   const form = new FormData();
   form.append("dosya", new File([new Uint8Array(bayt)], "form.pdf", { type: "application/pdf" }));
+  if (kvkkOnayi) form.append("kvkk", "1");
   return form;
 };
 
@@ -121,6 +122,21 @@ test("klasör kapalıyken durum false döner ve yükleme 201 alır", async () =>
   const govde = await yukleme.json();
   assert.equal(govde.ok, true);
   assert.match(govde.ad, /^uyelik-\d{4}-\d{2}-\d{2}-\d{4}-[a-z0-9]{3}\.pdf$/);
+});
+
+test("KVKK onayı olmadan yükleme 400 alır", async () => {
+  klasorAcik = false;
+
+  const yukleme = await worker.fetch(
+    istek("/api/uyelik-formu", { method: "POST", body: pdfFormu(8, false) }),
+    ayarliEnv(),
+    ctx,
+  );
+  assert.equal(yukleme.status, 400);
+  const govde = await yukleme.json();
+  assert.equal(govde.ok, false);
+  assert.equal(govde.kod, "onay-yok");
+  assert.match(govde.mesaj, /aydınlatma/);
 });
 
 test("klasör açıkken durum true döner", async () => {
@@ -288,6 +304,7 @@ test("12 MB üstü dosya 413 alır", async () => {
     "dosya",
     new File([new Uint8Array(12 * 1024 * 1024 + 1)], "buyuk.pdf", { type: "application/pdf" }),
   );
+  form.append("kvkk", "1");
 
   const yukleme = await worker.fetch(
     istek("/api/uyelik-formu", { method: "POST", body: form }),

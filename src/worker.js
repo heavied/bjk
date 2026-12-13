@@ -324,6 +324,14 @@ async function uyelikFormuAl(request, env, ctx) {
   const form = await request.formData().catch(() => null);
   if (!form) return jsonCevap({ ok: false, mesaj: "Dosya okunamadı." }, 400);
 
+  /* KVKK onayı olmadan başvuru alınmaz; onay kutusu formda "kvkk=1" olarak gider. */
+  if (form.get("kvkk") !== "1") {
+    return jsonCevap(
+      { ok: false, kod: "onay-yok", mesaj: "Formu göndermek için KVKK aydınlatma metnini kabul edin." },
+      400,
+    );
+  }
+
   const dosya = form.get("dosya");
   if (!dosya || typeof dosya !== "object" || typeof dosya.arrayBuffer !== "function" || dosya.size === 0) {
     return jsonCevap({ ok: false, mesaj: "Lütfen form dosyasını seçin." }, 400);
