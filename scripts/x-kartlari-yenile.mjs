@@ -16,6 +16,7 @@
 
 import { readFile, writeFile, mkdir, readdir, unlink } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const KOK = path.resolve(import.meta.dirname, "..");
 const HTML_YOLU = path.join(KOK, "public", "index.html");
@@ -41,12 +42,12 @@ async function anahtarBul() {
 }
 
 /** twitterapi.io aramasıyla en yeni gönderileri okur (yeniden paylaşımlar hariç). */
-async function apiGonderileri(anahtar) {
+async function apiGonderileri(anahtar, al = globalThis.fetch) {
   const adres =
     "https://api.twitterapi.io/twitter/tweet/advanced_search?query=" +
     encodeURIComponent(`from:${KULLANICI}`) +
     "&queryType=Latest";
-  const yanit = await fetch(adres, {
+  const yanit = await al(adres, {
     headers: { "X-API-Key": anahtar, accept: "application/json" },
   });
   if (!yanit.ok) throw new Error(`twitterapi.io ${yanit.status}`);
@@ -90,8 +91,8 @@ function kimliktenTarih(kimlik) {
 }
 
 /** Anahtar yokken herkese açık profil sayfasını okur. */
-async function jinaGonderileri() {
-  const yanit = await fetch(`https://r.jina.ai/https://x.com/${KULLANICI}`, {
+async function jinaGonderileri(al = globalThis.fetch) {
+  const yanit = await al(`https://r.jina.ai/https://x.com/${KULLANICI}`, {
     headers: { "X-Return-Format": "html", accept: "text/html" },
   });
   if (!yanit.ok) throw new Error(`r.jina.ai ${yanit.status}`);
@@ -139,18 +140,18 @@ function htmlKacir(metin) {
 }
 
 /** Görseli indirir, adını döndürür. Hata olursa boş döner. */
-async function gorselIndir(gonderi) {
+async function gorselIndir(gonderi, al = globalThis.fetch, klasor = GORSEL_KLASORU) {
   if (!gonderi.gorsel) return "";
   const adres = gonderi.gorsel.startsWith("https://pbs.twimg.com/")
     ? gonderi.gorsel.replace(/([?&])name=\w+/, "$1name=medium")
     : "";
   if (!adres) return "";
   try {
-    const yanit = await fetch(adres, { headers: { "User-Agent": "Mozilla/5.0" } });
+    const yanit = await al(adres, { headers: { "User-Agent": "Mozilla/5.0" } });
     if (!yanit.ok) return "";
     const tur = (yanit.headers.get("content-type") || "").includes("png") ? "png" : "jpg";
     const ad = `${gonderi.kimlik}.${tur}`;
-    await writeFile(path.join(GORSEL_KLASORU, ad), Buffer.from(await yanit.arrayBuffer()));
+    await writeFile(path.join(klasor, ad), Buffer.from(await yanit.arrayBuffer()));
     return `/assets/x/${ad}`;
   } catch {
     return "";
@@ -194,12 +195,12 @@ function kartYaz(gonderi, gorsel) {
         </article>`;
 }
 
-async function eskiGorselleriTemizle(kullanilanlar) {
+async function eskiGorselleriTemizle(kullanilanlar, klasor = GORSEL_KLASORU) {
   try {
-    const dosyalar = await readdir(GORSEL_KLASORU);
+    const dosyalar = await readdir(klasor);
     for (const dosya of dosyalar) {
       if (!kullanilanlar.has(`/assets/x/${dosya}`)) {
-        await unlink(path.join(GORSEL_KLASORU, dosya));
+        await unlink(path.join(klasor, dosya));
       }
     }
   } catch {
@@ -207,22 +208,31 @@ async function eskiGorselleriTemizle(kullanilanlar) {
   }
 }
 
-async function main() {
-  const anahtar = await anahtarBul();
-  const gonderiler = anahtar ? await apiGonderileri(anahtar) : await jinaGonderileri();
+/**
+ * Kartları yeniler. ayar: { kok, anahtar, al }.
+ * kok: proje kökü (varsayılan: bu betiğin kökü), al: fetch yerine kullanılacak işlev.
+ */
+export async function kartlariYenile(ayar = {}) {
+  const kok = path.resolve(ayar.kok || KOK);
+  const al = ayar.al || globalThis.fetch;
+  const htmlYolu = path.join(kok, "public", "index.html");
+  const gorselKlasoru = path.join(kok, "public", "assets", "x");
+
+  const anahtar = ayar.anahtar !== undefined ? ayar.anahtar : await anahtarBul();
+  const gonderiler = anahtar ? await apiGonderileri(anahtar, al) : await jinaGonderileri(al);
   console.log(`Kaynak: ${anahtar ? "twitterapi.io" : "r.jina.ai"}`);
 
-  await mkdir(GORSEL_KLASORU, { recursive: true });
+  await mkdir(gorselKlasoru, { recursive: true });
   const kartlar = [];
   const kullanilanlar = new Set();
   for (const gonderi of gonderiler) {
-    const gorsel = await gorselIndir(gonderi);
+    const gorsel = await gorselIndir(gonderi, al, gorselKlasoru);
     if (gorsel) kullanilanlar.add(gorsel);
     kartlar.push(kartYaz(gonderi, gorsel));
     console.log(`- ${gonderi.kimlik} ${gorsel ? "görselli" : "görselsiz"}`);
   }
 
-  const html = await readFile(HTML_YOLU, "utf8");
+  const html = await readFile(htmlYolu, "utf8");
   const bas = html.indexOf(BASLA);
   const bit = html.indexOf(BITIR);
   if (bas === -1 || bit === -1 || bit < bas) {
@@ -235,13 +245,17 @@ ${kartlar.join("\n\n")}
       </div>
       ${BITIR}`;
   const yeni = html.slice(0, bas) + blok + html.slice(bit + BITIR.length);
-  await writeFile(HTML_YOLU, yeni);
+  await writeFile(htmlYolu, yeni);
 
-  await eskiGorselleriTemizle(kullanilanlar);
+  await eskiGorselleriTemizle(kullanilanlar, gorselKlasoru);
   console.log(`Tamam: ${gonderiler.length} kart yenilendi, ${kullanilanlar.size} görsel yazıldı.`);
+  return { html: yeni, gonderiler, kartlar };
 }
 
-main().catch((hata) => {
-  console.error("Yenilenemedi:", hata.message);
-  process.exit(1);
-});
+/* Test sırasında içe aktarılınca çalışmasın: yalnızca doğrudan çağrıda yenile. */
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  kartlariYenile().catch((hata) => {
+    console.error("Yenilenemedi:", hata.message);
+    process.exit(1);
+  });
+}
