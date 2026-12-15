@@ -74,7 +74,7 @@ npx wrangler deploy
 
 **Üretim (asıl adres)**
 
-- Adres: https://besiktasli-hukukcular-dernegi-pj10u7.freebuff.site
+- Adres: https://www.besiktaslihukukculardernegi.com (asıl adres; kök adres ve HTTP buraya yönlendirilir). Platform adresi https://besiktasli-hukukcular-dernegi-pj10u7.freebuff.site de açıktır.
 - Durum: yayında (production, `published: true`). Son dağıtım 12 Aralık 2026 13:34 UTC, istek `bhd-production-deploy-eski-form-kaldirma-001` → `succeeded`.
 - Telefonda vitrin ilk ekrana sığar; üyelik düğmeleri 360×640 ekranda görünür.
 - Eski forma ait D1/R2 bağlantıları ve gizli değişkenler platformda tanımlı kalabilir; kod bunları kullanmaz. Sites panelinden silinebilir.
@@ -166,9 +166,8 @@ Yeni akışa geçilince eski çok adımlı form makinesi kaldırıldı:
 1. **Onaylı tüzük metni** — sitede yayımlanmıyor; metin iletildiğinde talep edilirse eklenir.
 2. **İmza adımı** — ıslak imza mı, e-imza mı kullanılacağı dernek yönetimince belirlenmeli.
 3. **Görseller** — Hakkımızda bölümünde BJK amblemi kullanılıyor (168×198 px kaynak); yüksek çözünürlüklü dosyayla değiştirilmelidir.
-4. **Alan adı ve SSL** — yayın adresi kesinleşince bağlanmalı.
-5. **Trafik koruması** — istek hızı sınırlandırması (rate limit) eklenmedi.
-6. **Drive klasörü erişimi** — klasör bağlantısıyla dosya yüklenebiliyor; erişim yalnızca yönetime açılmalı.
+4. **Trafik koruması** — istek hızı sınırlandırması (rate limit) eklenmedi.
+5. **Drive klasörü erişimi** — klasör bağlantısıyla dosya yüklenebiliyor; erişim yalnızca yönetime açılmalı.
 
 Derneğin e-posta adresi `info@besiktaslihukukculardernegi.com` olarak KVKK metnine ve iletişim bölümüne eklendi.
 
