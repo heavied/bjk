@@ -164,13 +164,13 @@ Yeni akışa geçilince eski çok adımlı form makinesi kaldırıldı:
 ## 8. Bekleyen işler
 
 1. **Onaylı tüzük metni** — sitede yayımlanmıyor; metin iletildiğinde talep edilirse eklenir.
-2. **E-posta adresi** — KVKK metnindeki başvuru adresi ve iletişim bölümü için derneğin e-posta adresi henüz iletilmedi; metinde `[E-posta adresi eklenecek]` olarak duruyor.
-3. **İmza adımı** — ıslak imza mı, e-imza mı kullanılacağı dernek yönetimince belirlenmeli.
-4. **E-posta ve Instagram** — iletişim bölümünde yer alacak değerler iletilmedi. Adres, telefon (0531 394 14 61) ve X bağlantısı eklendi.
-5. **Görseller** — Hakkımızda bölümünde BJK amblemi kullanılıyor (168×198 px kaynak); yüksek çözünürlüklü dosyayla değiştirilmelidir.
-6. **Alan adı ve SSL** — yayın adresi kesinleşince bağlanmalı.
-7. **Trafik koruması** — istek hızı sınırlandırması (rate limit) eklenmedi.
-8. **Drive klasörü erişimi** — klasör bağlantısıyla dosya yüklenebiliyor; erişim yalnızca yönetime açılmalı.
+2. **İmza adımı** — ıslak imza mı, e-imza mı kullanılacağı dernek yönetimince belirlenmeli.
+3. **Görseller** — Hakkımızda bölümünde BJK amblemi kullanılıyor (168×198 px kaynak); yüksek çözünürlüklü dosyayla değiştirilmelidir.
+4. **Alan adı ve SSL** — yayın adresi kesinleşince bağlanmalı.
+5. **Trafik koruması** — istek hızı sınırlandırması (rate limit) eklenmedi.
+6. **Drive klasörü erişimi** — klasör bağlantısıyla dosya yüklenebiliyor; erişim yalnızca yönetime açılmalı.
+
+Derneğin e-posta adresi `info@besiktaslihukukculardernegi.com` olarak KVKK metnine ve iletişim bölümüne eklendi.
 
 ## 9. Yapılan kontroller
 
