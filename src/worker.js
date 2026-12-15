@@ -117,9 +117,8 @@ async function uyelikDurumu(env) {
 const X_KULLANICI = "bhd1903";
 const X_ONBELLEK_SANIYE = 6 * 60 * 60;
 
-/* Birden çok anahtar tanımlanabilir; biri hata verirse sıradaki denenir. */
+/* Birden çok anahtar tanımlanabilir. Önce TWITTERAPI_KEY kullanılır; o hata verirse sıradakiler denenir. */
 const X_ANAHTAR_ADLARI = ["TWITTERAPI_KEY", "TWITTERAPI_KEY_2", "TWITTERAPI_KEY_3"];
-let xAnahtarSirasi = 0;
 
 /** Tanımlı ve boş olmayan anahtarları, tekrarsız olarak döndürür. */
 function xAnahtarlari(env) {
@@ -133,12 +132,6 @@ function xAnahtarlari(env) {
     }
   }
   return liste;
-}
-
-/** Her istekte farklı anahtardan başlar; yük anahtarlara dağıtılır. */
-function xAnahtarSirasiBaslat(anahtarlar) {
-  const bas = xAnahtarSirasi++ % anahtarlar.length;
-  return anahtarlar.slice(bas).concat(anahtarlar.slice(0, bas));
 }
 
 /** Son üç gönderiyi okur; 6 saat önbellekte tutar (maliyet düşsün, kartlar yine kendiliğinden tazelensin). */
@@ -162,7 +155,7 @@ async function xAkis(env) {
   }
 
   try {
-    const gonderiler = (await apiGonderileri(xAnahtarSirasiBaslat(anahtarlar)))
+    const gonderiler = (await apiGonderileri(anahtarlar))
       .slice(0, 3)
       .map(xGonderi);
 

@@ -419,9 +419,29 @@ test("ilk anahtar hata verirse sıradaki anahtar denenir", async () => {
     assert.equal(veri.gonderiler.length, 1);
 
     // İlk anahtar 401 aldı, ikinciyle devam edildi.
-    assert.equal(kullanilan.length, 2);
-    assert.notEqual(kullanilan[0], kullanilan[1]);
-    assert.deepEqual(new Set(kullanilan), new Set(["birinci-anahtar", "ikinci-anahtar"]));
+    assert.deepEqual(kullanilan, ["birinci-anahtar", "ikinci-anahtar"]);
+  } finally {
+    yaka.geri();
+  }
+});
+
+test("ilk anahtar çalışırken yedek anahtara geçilmez", async () => {
+  const kullanilan = [];
+  const yaka = xYakala((secenekler) => {
+    kullanilan.push(secenekler.headers["X-API-Key"]);
+    return new Response(
+      JSON.stringify({ status: "success", tweets: [xGonderi("2130049582096585141", "İlk anahtar.")] }),
+      { status: 200, headers: { "content-type": "application/json" } },
+    );
+  });
+
+  try {
+    const env = { ASSETS, TWITTERAPI_KEY: "birinci-anahtar", TWITTERAPI_KEY_2: "ikinci-anahtar" };
+    for (let i = 0; i < 3; i++) {
+      const yanit = await worker.fetch(istek("/api/x-akis"), env, ctx);
+      assert.equal(yanit.status, 200);
+    }
+    assert.deepEqual(kullanilan, ["birinci-anahtar", "birinci-anahtar", "birinci-anahtar"]);
   } finally {
     yaka.geri();
   }
