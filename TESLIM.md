@@ -97,7 +97,7 @@ npx wrangler deploy
 | X akışı | `#x` bölümü. Sayfa açılınca `public/app.js` `/api/x-akis` ucundan son üç gönderiyi ister; Worker twitterapi.io'dan okur ve 6 saat önbellekle cevap verir. Anahtarlar `TWITTERAPI_KEY`, `TWITTERAPI_KEY_2` ve `TWITTERAPI_KEY_3` sırlarındadır; her istek bir sonraki anahtardan başlar, hata veren anahtar atlanır. Hiçbiri yoksa uç 503 döner. Akış alınamazsa `public/index.html` içindeki sabit kartlar görünür. |
 | X görselleri | Kart görselleri `/api/x-gorsel?u=…` üzerinden gelir. Worker yalnızca `pbs.twimg.com/media` adreslerine izin verir ve görseli bir hafta önbelleğe alır. |
 | X kartlarını yenileme | `npm run x:kartlar` (`scripts/x-kartlari-yenile.mjs`). Son üç gönderiyi ve görselleri çeker, `public/index.html` içindeki kartları “x-kartlari:basla” / “x-kartlari:bitir” işaretleri arasında yeniden yazar. `TWITTERAPI_KEY` varsa twitterapi.io'yu, yoksa r.jina.ai'yi kullanır. |
-| Üyelik formu bağlantıları | `public/uyelik.html` (indirme dosya kimliği `1_rSd4Yi0tt1pw20tX2CDAJGLCfyS5zbG`) |
+| Üyelik formu bağlantıları | `public/uyelik.html` (indirme dosya kimliği `1XvQiDIUjZHBQDqXQumBvb0BQCay1mRrM`) |
 | KVKK aydınlatma metni | `public/kvkk.html` (`/kvkk` sayfası). Dernek avukatı onayından geçmiştir (yürürlük tarihi 15.12.2026). Metin değiştirilirse yeniden onay alınmalıdır. |
 | Hakkımızda hizası | 900 px altında `.kapi .metin` ve `.kapi .hakkimizda-gorsel` en fazla `35rem`. 768 px ölçümü: ikisi de sol 38 px, 560 px genişlik. |
 
