@@ -97,8 +97,8 @@ npx wrangler deploy
 | X akışı | `#x` bölümü. Sayfa açılınca `public/app.js` `/api/x-akis` ucundan son üç gönderiyi ister; Worker twitterapi.io'dan okur ve 6 saat önbellekle cevap verir. Anahtarlar `TWITTERAPI_KEY`, `TWITTERAPI_KEY_2` ve `TWITTERAPI_KEY_3` sırlarındadır; her istek bir sonraki anahtardan başlar, hata veren anahtar atlanır. Hiçbiri yoksa uç 503 döner. Akış alınamazsa `public/index.html` içindeki sabit kartlar görünür. |
 | X görselleri | Kart görselleri `/api/x-gorsel?u=…` üzerinden gelir. Worker yalnızca `pbs.twimg.com/media` adreslerine izin verir ve görseli bir hafta önbelleğe alır. |
 | X kartlarını yenileme | `npm run x:kartlar` (`scripts/x-kartlari-yenile.mjs`). Son üç gönderiyi ve görselleri çeker, `public/index.html` içindeki kartları “x-kartlari:basla” / “x-kartlari:bitir” işaretleri arasında yeniden yazar. `TWITTERAPI_KEY` varsa twitterapi.io'yu, yoksa r.jina.ai'yi kullanır. |
-| Üyelik formu bağlantıları | `public/uyelik.html` (indirme dosya kimliği `1JFKRL15qXffGkte55xG3NtY8Zn_0Cb7Y`) |
-| KVKK aydınlatma metni | `public/kvkk.html` (`/kvkk` sayfası). Taslaktır; yayına almadan önce dernek avukatı onaylamalıdır. |
+| Üyelik formu bağlantıları | `public/uyelik.html` (indirme dosya kimliği `1_rSd4Yi0tt1pw20tX2CDAJGLCfyS5zbG`) |
+| KVKK aydınlatma metni | `public/kvkk.html` (`/kvkk` sayfası). Dernek avukatı onayından geçmiştir (yürürlük tarihi 15.12.2026). Metin değiştirilirse yeniden onay alınmalıdır. |
 | Hakkımızda hizası | 900 px altında `.kapi .metin` ve `.kapi .hakkimizda-gorsel` en fazla `35rem`. 768 px ölçümü: ikisi de sol 38 px, 560 px genişlik. |
 
 ## 6. Üyelik formu: indir ve yükle (Google Drive)
@@ -107,7 +107,7 @@ npx wrangler deploy
 - 1. adım “Formu indirin”: düğme, derneğin Google Drive dosyasını indirir (yaklaşık 11 KB, “ÜYELİK BAŞVURU FORMU UDF.udf”). İndirme başlamazsa “dosyayı Google Drive'da açın” bağlantısı görünür.
 - 2. adım “Formu yükleyin”: dosya seçilir, “Formu yükle” düğmesi `/api/uyelik-formu` ucuna gönderir. Dosya Worker'da saklanmaz; base64 olarak Apps Script aktarımına iletilir ve Drive klasörüne yazılır.
 - 2. adımda zorunlu KVKK onay kutusu vardır. Onay verilmezse form gönderilmez; sunucu da `kvkk=1` alanı olmayan isteği 400 ve `onay-yok` koduyla reddeder. Aydınlatma metni `/kvkk` sayfasındadır.
-- **Avukat onayı gerekir:** KVKK metni taslaktır. Metin değiştirildiğinde yayına almadan önce dernek avukatı onaylamalıdır. Şu anki canlı metin de bu onaydan geçmemiştir.
+- **Avukat onayı:** KVKK aydınlatma metni ve açık rıza metni dernek avukatı onayından geçti (yürürlük tarihi 15.12.2026). Metin değiştirildiğinde yayına almadan önce yeniden onay alınmalıdır.
 - Kabul edilen türler: `udf`, `pdf`, `doc`, `docx`; en fazla 12 MB. İstemci ve sunucu aynı sınırları uygular.
 - Sunucu dosya adını kendisi üretir: `uyelik-YYYY-AA-GG-HHMM-xxx.<uzantı>`. Başvuru sahibinin adı dosya adına yazılmaz.
 - Başarı durumunda form gizlenir; “Form alındı” paneli dosya adı ve tarihle görünür. Hata durumunda Türkçe mesaj gösterilir.
@@ -164,7 +164,7 @@ Yeni akışa geçilince eski çok adımlı form makinesi kaldırıldı:
 ## 8. Bekleyen işler
 
 1. **Onaylı tüzük metni** — sitede yayımlanmıyor; metin iletildiğinde talep edilirse eklenir.
-2. **Onaylı KVKK aydınlatma metni** — şu anda bilgilendirme notu taslak niteliğindedir.
+2. **E-posta adresi** — KVKK metnindeki başvuru adresi ve iletişim bölümü için derneğin e-posta adresi henüz iletilmedi; metinde `[E-posta adresi eklenecek]` olarak duruyor.
 3. **İmza adımı** — ıslak imza mı, e-imza mı kullanılacağı dernek yönetimince belirlenmeli.
 4. **E-posta ve Instagram** — iletişim bölümünde yer alacak değerler iletilmedi. Adres, telefon (0531 394 14 61) ve X bağlantısı eklendi.
 5. **Görseller** — Hakkımızda bölümünde BJK amblemi kullanılıyor (168×198 px kaynak); yüksek çözünürlüklü dosyayla değiştirilmelidir.
