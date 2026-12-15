@@ -189,7 +189,7 @@
 
   var xAkis = $("[data-x-akis]");
   if (xAkis) {
-    fetch("/api/x-akis", { headers: { accept: "application/json" } })
+    fetch("/api/x-akis?v=3", { headers: { accept: "application/json" }, cache: "no-store" })
       .then(function (yanit) {
         return yanit.json().catch(function () {
           return {};
