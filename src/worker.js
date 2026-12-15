@@ -149,7 +149,7 @@ async function xAkis(env) {
   }
 
   /* Sürüm damgası: önbellek süresi değişince eski kayıt kullanılmasın. */
-  const anahtar = new Request(`https://bhd-site.internal/x-akis/${X_KULLANICI}?v=2`);
+  const anahtar = new Request(`https://bhd-site.internal/x-akis/${X_KULLANICI}?v=3`);
   const onbellek =
     typeof caches !== "undefined" && caches.default ? caches.default : null;
   if (onbellek) {
