@@ -474,7 +474,7 @@ textarea:focus{
 }.kapi .ust__uye{
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 18px;
 }.kapi .ust__menu .ust__arma-link{
   display: inline-flex;
   flex: 0 0 auto;
@@ -658,8 +658,9 @@ textarea:focus{
   font-size: 0.64rem;
   white-space: nowrap;
 }.kapi .ust__uye{
-  gap: 6px;
-}.kapi .ust__arma{
+  gap: 12px;
+}
+.kapi .ust__arma{
   height: 38px;
 }.kapi .ust__menu{
   letter-spacing: 0.08em;
@@ -733,6 +734,10 @@ textarea:focus{
 
   .kapi .ust__arma {
     height: 36px;
+  }
+
+  .kapi .ust__uye {
+    gap: 10px;
   }
 }/* Üyelik: site üzerinden yükleme kapalıyken gösterilen kutu. */
 .yukleme-kapali .dugme{
