@@ -79,16 +79,16 @@ npx wrangler deploy
 
 - Adres: https://www.besiktaslihukukculardernegi.com (asıl adres; kök adres ve HTTP buraya yönlendirilir). Platform adresi https://besiktasli-hukukcular-dernegi-pj10u7.freebuff.site de açıktır.
 - Alan adı 15 Aralık 2026'da bağlandı. Cloudflare DNS'te `www` CNAME kaydı Freebuff Sites hedefine yönlendirilir (DNS only). `info@besiktaslihukukculardernegi.com` adresi Cloudflare Email Routing ile yönetim Gmail'ine iletilir.
-- Durum: yayında (production, `published: true`). Son dağıtım 18 Aralık 2026 16:39 UTC, istek `bhd-deploy-baslik-bosluk-059` → `succeeded`.
-- Son dağıtım `main` dalındaki `e5e8afb` commit'ini içerir: `/`, `/uyelik` ve `/kvkk` sayfaları `styles.css?v=20261218-4` sürümünü yükler; canlı CSS yerel `public/styles.css` ile aynıdır.
+- Durum: yayında (production, `published: true`). Son dağıtım 19 Aralık 2026 11:55 UTC, istek `bhd-deploy-kvkk-metni-061` → `succeeded`.
+- Son dağıtım `main` dalındaki `d21ad7f` commit'ini içerir: `/kvkk` sayfasında avukatın verdiği yeni KVKK aydınlatma metni ve açık rıza metni yayındadır; `/uyelik` sayfasındaki zorunlu onay kutusu etiketi yeni metne göre güncellenmiştir. `/`, `/uyelik` ve `/kvkk` sayfaları `styles.css?v=20261218-4` sürümünü yükler; canlı CSS yerel `public/styles.css` ile aynıdır.
 - Telefonda vitrin ilk ekrana sığar; üyelik düğmeleri 360×640 ekranda görünür.
 - Eski forma ait D1/R2 bağlantıları ve `INCELEME_ANAHTARI`, `YONETIM_ANAHTARI`, önizlemede `SITE_URL` gibi gizli değişkenler platformda tanımlı kalabilir; kod bunları kullanmaz. Sites panelinden silinebilir.
 
 **Önizleme**
 
 - Adres: https://besiktasli-hukukcular-dernegi-pj10u7-preview.freebuff.site
-- Durum: yayında (preview, `published: true`). Son dağıtım 13 Aralık 2026 01:02 UTC, istek `bhd-preview-x-kartlari-019` → `succeeded`.
-- Önizleme 13 Aralık 2026'dan beri güncellenmedi; üretimdeki sonraki değişiklikler (KVKK metni, yeni form bağlantısı, armalı menü, başlık boşluğu) önizlemede yoktur. Güncel hâli görmek için üretim adresini kullanın.
+- Durum: yayında (preview, `published: true`). Son dağıtım 19 Aralık 2026 10:44 UTC, istek `bhd-preview-baslik-bosluk-060` → `succeeded`.
+- Önizleme, `styles.css?v=20261218-4` sürümünü ve üyelik sayfasındaki yeni onay kutusu etiketini içerir; ancak `/kvkk` sayfası eski metni gösterir. `d21ad7f` commit'i (yeni KVKK aydınlatma metni ve açık rıza metni) önizlemeye dağıtılmadı. Güncel KVKK metnini görmek için üretim adresini kullanın.
 - Önizleme ve üretim herkese açıktır; formu gerçek kişisel verilerle denemeyin.
 
 ## 5. İçerik nereden güncellenir?
