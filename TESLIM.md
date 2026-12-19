@@ -31,14 +31,15 @@ npm run dev                        # http://127.0.0.1:8787
 
 ### Sürüm kontrolü
 
-Proje bir git deposudur (`git init -b main`). Uzak depo (remote) tanımlı değildir; geçmiş yalnızca bu makinede tutulur.
+Proje bir git deposudur. Asıl dal `main`'dir. Uzak depo `origin` GitHub'dadır: https://github.com/heavied/bjk.git . `main` dalı `origin/main` dalını izler; commit'ler `git push` ile GitHub'a gönderilir.
 
 ```bash
 git log --oneline
 git status
+git push
 ```
 
-`.gitignore`; `node_modules/`, `.wrangler/`, `.tools/`, `.dev.vars`, `.env`, `.secrets/`, `.cloud-attachments/` ve `*.log` yollarını dışlar.
+`.gitignore`; `node_modules/`, `.wrangler/`, `.tools/`, `.dev.vars`, `.env`, `.secrets/`, `.cloud-attachments/`, `karsilastirma/`, `kaynak/`, `.DS_Store` ve `*.log` yollarını dışlar.
 
 ## 3. Ortam değişkenleri
 
@@ -59,8 +60,10 @@ Resend, gönderen alan adının doğrulanmış olmasını ister. Resend → Doma
 ### Seçenek A — Freebuff Sites (kullanılan yol)
 
 1. `deploy.json` manifesti ile `src/worker.js` ve `public/` yüklenir. Yalnızca `public/` klasörü siteye çıkar; yayına girmeyecek görseller `kaynak/` altında tutulur ve git'e eklenmez.
-2. Gizli değişkenler Sites → Secrets bölümünden girilir: `YUKLEME_ADRESI`, `YUKLEME_ANAHTARI` (iki ortam için ayrı ayrı).
-3. Bir kez gerçek dosyayla yüklenir; dosya Drive klasöründe görünmelidir.
+2. Gizli değişkenler Sites → Secrets bölümünden girilir; üretim ve önizleme için ayrı ayrı tanımlanır: `YUKLEME_ADRESI`, `YUKLEME_ANAHTARI` (form yüklemesi); `RESEND_API_KEY`, `GONDEREN_ADRES`, `BILDIRIM_ALICI` (yönetim e-postası); `TWITTERAPI_KEY`, `TWITTERAPI_KEY_2`, `TWITTERAPI_KEY_3` (X akışı).
+3. Değişiklikler önce `main` dalına commit edilir ve GitHub'a gönderilir; sonra üretim ortamına dağıtım yapılır. Her dağıtım bir istek kimliği (`requestId`) ile izlenir; `succeeded` sonucu dağıtımın yapıldığını gösterir; sitenin yayında olduğu dağıtım kaydındaki `published: true` değerinden kontrol edilir.
+4. Bir kez gerçek dosyayla yüklenir; dosya Drive klasöründe görünmelidir.
+5. Dağıtımdan sonra canlı sayfalar ve stil dosyası sürümü kontrol edilir.
 
 ### Seçenek B — Cloudflare Workers
 
@@ -70,19 +73,22 @@ npx wrangler secret put YUKLEME_ANAHTARI
 npx wrangler deploy
 ```
 
-### Yayındaki ortamlar (12 Aralık 2026)
+### Yayındaki ortamlar (19 Aralık 2026)
 
 **Üretim (asıl adres)**
 
 - Adres: https://www.besiktaslihukukculardernegi.com (asıl adres; kök adres ve HTTP buraya yönlendirilir). Platform adresi https://besiktasli-hukukcular-dernegi-pj10u7.freebuff.site de açıktır.
-- Durum: yayında (production, `published: true`). Son dağıtım 12 Aralık 2026 13:34 UTC, istek `bhd-production-deploy-eski-form-kaldirma-001` → `succeeded`.
+- Alan adı 15 Aralık 2026'da bağlandı. Cloudflare DNS'te `www` CNAME kaydı Freebuff Sites hedefine yönlendirilir (DNS only). `info@besiktaslihukukculardernegi.com` adresi Cloudflare Email Routing ile yönetim Gmail'ine iletilir.
+- Durum: yayında (production, `published: true`). Son dağıtım 18 Aralık 2026 16:39 UTC, istek `bhd-deploy-baslik-bosluk-059` → `succeeded`.
+- Son dağıtım `main` dalındaki `e5e8afb` commit'ini içerir: `/`, `/uyelik` ve `/kvkk` sayfaları `styles.css?v=20261218-4` sürümünü yükler; canlı CSS yerel `public/styles.css` ile aynıdır.
 - Telefonda vitrin ilk ekrana sığar; üyelik düğmeleri 360×640 ekranda görünür.
-- Eski forma ait D1/R2 bağlantıları ve gizli değişkenler platformda tanımlı kalabilir; kod bunları kullanmaz. Sites panelinden silinebilir.
+- Eski forma ait D1/R2 bağlantıları ve `INCELEME_ANAHTARI`, `YONETIM_ANAHTARI`, önizlemede `SITE_URL` gibi gizli değişkenler platformda tanımlı kalabilir; kod bunları kullanmaz. Sites panelinden silinebilir.
 
 **Önizleme**
 
 - Adres: https://besiktasli-hukukcular-dernegi-pj10u7-preview.freebuff.site
-- Durum: yayında (preview). Son dağıtım 12 Aralık 2026 13:27 UTC, istek `bhd-preview-deploy-telefon-001` → `succeeded`.
+- Durum: yayında (preview, `published: true`). Son dağıtım 13 Aralık 2026 01:02 UTC, istek `bhd-preview-x-kartlari-019` → `succeeded`.
+- Önizleme 13 Aralık 2026'dan beri güncellenmedi; üretimdeki sonraki değişiklikler (KVKK metni, yeni form bağlantısı, armalı menü, başlık boşluğu) önizlemede yoktur. Güncel hâli görmek için üretim adresini kullanın.
 - Önizleme ve üretim herkese açıktır; formu gerçek kişisel verilerle denemeyin.
 
 ## 5. İçerik nereden güncellenir?
